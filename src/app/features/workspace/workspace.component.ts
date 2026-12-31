@@ -34,7 +34,7 @@ export class WorkspaceComponent implements OnInit {
   lastDeletedSnapshot: DeletedFamilyMemberSnapshot | null = null;
   editPersonName = '';
   newPersonName = '';
-  newParentType: 'mother' | 'father' | 'none' = 'none';
+  newParentType: 'mother' | 'father' | 'spouse' | 'none' = 'none';
   formError = '';
   isLoading = true;
   storageError = '';
@@ -494,8 +494,11 @@ export class WorkspaceComponent implements OnInit {
     const gender=this.newParentType==='mother'?'female':this.newParentType==='father'?'male':'unknown';
     const member:StoredFamilyMember={id:globalThis.crypto?.randomUUID?.()??'person-'+Date.now(),name,gender,initials:name.split(/\s+/).slice(0,2).map(part=>part[0]).join('').toLocaleUpperCase(),tone:tones[this.members.length%tones.length]};
     const povId=this.selectedMemberId;
+    const relationshipType:RelationshipType=this.newParentType==='spouse'?'partner':'parent-child';
+    const relatedId=this.newParentType==='none'?'':povId;
+    const direction=this.newParentType==='mother'||this.newParentType==='father'?'related-is-parent':'related-is-child';
     this.saveStatus='Saving…';this.formError='';
-    try{const relationship=await this.repository.addMember(member,this.newParentType==='none'?'':povId,'parent-child','related-is-parent',gender);this.members.push(member);if(relationship)this.relationships.push(relationship);this.selectedMemberId=povId;this.searchTerm='';this.saveStatus='Saved on this device';this.closeAddPerson();}
+    try{const relationship=await this.repository.addMember(member,relatedId,relationshipType,direction,gender);this.members.push(member);if(relationship)this.relationships.push(relationship);this.selectedMemberId=povId;this.searchTerm='';this.saveStatus='Saved on this device';this.closeAddPerson();}
     catch(error){this.formError=error instanceof Error?error.message:'Could not save this person.';this.saveStatus='Save failed';}
     this.changeDetector.markForCheck();
   }
