@@ -17,6 +17,9 @@ export class WorkspaceComponent implements OnInit {
   zoom = 100;
   searchTerm = '';
   isAddPersonOpen = false;
+  isEditPersonOpen = false;
+  editPersonName = '';
+  editPersonRole = '';
   newPersonName = '';
   newPersonRole = '';
   newPersonGeneration = 2;
@@ -295,6 +298,44 @@ export class WorkspaceComponent implements OnInit {
   closeAddPerson(): void {
     this.isAddPersonOpen = false;
     this.formError = '';
+  }
+
+  openEditPerson(): void {
+    const person = this.selectedMember;
+    if (!person) return;
+    this.editPersonName = person.name;
+    this.editPersonRole = person.role;
+    this.formError = '';
+    this.isEditPersonOpen = true;
+  }
+
+  closeEditPerson(): void {
+    this.isEditPersonOpen = false;
+    this.formError = '';
+  }
+
+  async savePersonDetails(): Promise<void> {
+    const person = this.selectedMember;
+    if (!person) return;
+    if (!this.editPersonName.trim() || !this.editPersonRole.trim()) {
+      this.formError = 'Enter both a name and family role.';
+      return;
+    }
+    this.saveStatus = 'Saving…';
+    this.formError = '';
+    try {
+      const updated = await this.repository.updateMemberDetails(
+        person.id, this.editPersonName, this.editPersonRole
+      );
+      const index = this.members.findIndex((member) => member.id === person.id);
+      if (index >= 0) this.members[index] = updated;
+      this.saveStatus = 'Saved on this device';
+      this.closeEditPerson();
+    } catch {
+      this.formError = 'Could not update this person. Check browser storage and try again.';
+      this.saveStatus = 'Save failed';
+    }
+    this.changeDetector.markForCheck();
   }
 
   async addPerson(): Promise<void> {
