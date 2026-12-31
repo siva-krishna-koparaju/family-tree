@@ -148,6 +148,27 @@ export class FamilyTreeRepository {
     return this.toMember(updated, people.findIndex((item) => item.id === memberId));
   }
 
+  async updateRelationshipType(relationshipId: string, type: RelationshipType): Promise<StoredRelationship> {
+    const [relationships, people] = await Promise.all([
+      this.database.getAll<Relationship>('relationships'),
+      this.database.getAll<Person>('people')
+    ]);
+    const current = relationships.find((item) => item.id === relationshipId && item.familyId === FAMILY_ID);
+    if (!current) throw new Error('The relationship could not be found.');
+    const from = people.find((person) => person.id === current.fromPersonId && person.familyId === FAMILY_ID);
+    const to = people.find((person) => person.id === current.toPersonId && person.familyId === FAMILY_ID);
+    if (!from || !to) throw new Error('Both people in this relationship must exist.');
+    if (type === 'partner' && from.generation !== to.generation) {
+      throw new Error('Partners must be in the same generation.');
+    }
+    if (type !== 'partner' && (from.generation ?? 0) >= (to.generation ?? 0)) {
+      throw new Error('Parent or guardian relationships must point from an earlier to a later generation.');
+    }
+    const updated: Relationship = { ...current, type, updatedAt: new Date().toISOString() };
+    await this.database.put('relationships', updated);
+    return { id: updated.id, fromPersonId: updated.fromPersonId, toPersonId: updated.toPersonId, type };
+  }
+
   async deleteMember(memberId: string): Promise<DeletedFamilyMemberSnapshot> {
     const people = await this.database.getAll<Person>('people');
     const familyPeople = people.filter((person) => person.familyId === FAMILY_ID);
