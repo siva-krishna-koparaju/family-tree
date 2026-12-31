@@ -86,6 +86,17 @@ export class WorkspaceComponent implements OnInit {
     return new Set(this.members.map((member) => member.generation)).size;
   }
 
+  get availableGenerations(): number[] {
+    const highestExisting = Math.max(0, ...this.members.map((member) => member.generation));
+    const highestAvailable = Math.max(3, highestExisting + 1);
+    return Array.from({ length: highestAvailable + 1 }, (_, generation) => generation);
+  }
+
+  generationLabel(generation: number): string {
+    const labels = ['Grandparents', 'Parents', 'Children', 'Great-grandchildren'];
+    return `${labels[generation] ?? `Generation ${generation + 1}`} (Generation ${generation + 1})`;
+  }
+
   get treeGenerations(): number[] {
     return [...new Set(this.members.map((member) => member.generation))].sort((a, b) => a - b);
   }
