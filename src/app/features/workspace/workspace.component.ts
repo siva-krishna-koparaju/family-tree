@@ -19,6 +19,9 @@ export class WorkspaceComponent implements OnInit {
   isAddPersonOpen = false;
   isEditPersonOpen = false;
   isDeletePersonOpen = false;
+  isEditRelationshipOpen = false;
+  editRelationshipId = '';
+  editRelationshipType: RelationshipType = 'parent-child';
   lastDeletedSnapshot: DeletedFamilyMemberSnapshot | null = null;
   editPersonName = '';
   editPersonRole = '';
@@ -75,7 +78,7 @@ export class WorkspaceComponent implements OnInit {
         relationship.type === 'adoptive-parent-child' ? 'Adoptive parent / child' :
         relationship.type === 'guardian-child' ? 'Guardian / child' :
         (isFrom ? 'Child' : 'Parent');
-      return [{ member, label }];
+      return [{ member, label, id: relationship.id, type: relationship.type }];
     });
   }
 
@@ -346,6 +349,34 @@ export class WorkspaceComponent implements OnInit {
     } catch {
       this.formError = 'Could not delete this person. Check browser storage and try again.';
       this.saveStatus = 'Delete failed';
+    }
+    this.changeDetector.markForCheck();
+  }
+
+  openEditRelationship(relationshipId: string, type: RelationshipType): void {
+    this.editRelationshipId = relationshipId;
+    this.editRelationshipType = type;
+    this.formError = '';
+    this.isEditRelationshipOpen = true;
+  }
+
+  closeEditRelationship(): void {
+    this.isEditRelationshipOpen = false;
+    this.formError = '';
+  }
+
+  async saveRelationshipType(): Promise<void> {
+    this.formError = '';
+    try {
+      const updated = await this.repository.updateRelationshipType(
+        this.editRelationshipId, this.editRelationshipType
+      );
+      const index = this.relationships.findIndex((item) => item.id === updated.id);
+      if (index >= 0) this.relationships[index] = updated;
+      this.saveStatus = 'Relationship updated';
+      this.closeEditRelationship();
+    } catch (error) {
+      this.formError = error instanceof Error ? error.message : 'Could not update this relationship.';
     }
     this.changeDetector.markForCheck();
   }
