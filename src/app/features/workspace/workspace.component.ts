@@ -93,46 +93,61 @@ export class WorkspaceComponent implements OnInit {
     return Math.max(560, (Math.max(0, ...this.treeGenerations) + 1) * 165 + 150);
   }
 
+  get treeWidth(): number {
+    const widestGeneration = Math.max(1, ...this.treeGenerations.map((generation) =>
+      this.members.filter((member) => member.generation === generation).length));
+    return Math.max(900, widestGeneration * 210 + 160);
+  }
+
   get treeNodes(): Array<StoredFamilyMember & { x: number; y: number }> {
     const placed: Array<StoredFamilyMember & { x: number; y: number }> = [];
     const previousPositions = new Map<string, number>();
 
     for (const generation of this.treeGenerations) {
       const row = this.members.filter((member) => member.generation === generation);
+      const parentKey = (member: StoredFamilyMember): string => {
+        const parentIds = this.relationships
+          .filter((relationship) =>
+            (relationship.type === 'parent-child' || relationship.type === 'adoptive-parent-child') &&
+            relationship.toPersonId === member.id)
+          .map((relationship) => relationship.fromPersonId)
+          .sort();
+        return parentIds.length ? parentIds.join('|') : 'unlinked:' + member.id;
+      };
       const parentAnchor = (member: StoredFamilyMember): number => {
-        const parents = this.relationships
+        const parentPositions = this.relationships
           .filter((relationship) =>
             (relationship.type === 'parent-child' || relationship.type === 'adoptive-parent-child') &&
             relationship.toPersonId === member.id &&
             previousPositions.has(relationship.fromPersonId))
           .map((relationship) => previousPositions.get(relationship.fromPersonId)!);
-        return parents.length
-          ? parents.reduce((sum, position) => sum + position, 0) / parents.length
+        return parentPositions.length
+          ? parentPositions.reduce((sum, position) => sum + position, 0) / parentPositions.length
           : Number.POSITIVE_INFINITY;
       };
 
-      const parentSorted = [...row].sort((a, b) => parentAnchor(a) - parentAnchor(b));
-      const parentGroups = new Map<number, StoredFamilyMember[]>();
-      for (const member of parentSorted) {
-        const anchor = parentAnchor(member);
-        const key = Number.isFinite(anchor) ? Math.round(anchor * 100) / 100 : Number.MAX_SAFE_INTEGER;
-        const group = parentGroups.get(key) ?? [];
+      const siblingGroups = new Map<string, StoredFamilyMember[]>();
+      for (const member of row) {
+        const key = parentKey(member);
+        const group = siblingGroups.get(key) ?? [];
         group.push(member);
-        parentGroups.set(key, group);
+        siblingGroups.set(key, group);
       }
 
       const ordered: StoredFamilyMember[] = [];
-      for (const group of parentGroups.values()) {
+      const groups = [...siblingGroups.entries()].sort((a, b) =>
+        parentAnchor(a[1][0]) - parentAnchor(b[1][0]));
+      for (const [, group] of groups) {
         const remaining = new Map(group.map((member) => [member.id, member]));
         while (remaining.size) {
-          const first = remaining.values().next().value as StoredFamilyMember;
-          remaining.delete(first.id);
-          ordered.push(first);
+          const member = remaining.values().next().value as StoredFamilyMember;
+          remaining.delete(member.id);
+          ordered.push(member);
           const partnerLink = this.relationships.find((relationship) =>
             relationship.type === 'partner' &&
-            (relationship.fromPersonId === first.id || relationship.toPersonId === first.id));
+            (relationship.fromPersonId === member.id || relationship.toPersonId === member.id));
           if (partnerLink) {
-            const partnerId = partnerLink.fromPersonId === first.id
+            const partnerId = partnerLink.fromPersonId === member.id
               ? partnerLink.toPersonId : partnerLink.fromPersonId;
             const partner = remaining.get(partnerId);
             if (partner) {
@@ -144,7 +159,7 @@ export class WorkspaceComponent implements OnInit {
       }
 
       ordered.forEach((member, index) => {
-        const x = ((index + 1) / (ordered.length + 1)) * 100;
+        const x = 110 + index * 210;
         placed.push({ ...member, x, y: 75 + generation * 165 });
         previousPositions.set(member.id, x);
       });
@@ -158,13 +173,13 @@ export class WorkspaceComponent implements OnInit {
       const from = positions.get(relationship.fromPersonId);
       const to = positions.get(relationship.toPersonId);
       if (!from || !to) return [];
-      const x1 = from.x * 10;
-      const x2 = to.x * 10;
+      const x1 = from.x;
+      const x2 = to.x;
       const y1 = from.y + 59;
       const y2 = to.y;
       if (relationship.type === 'partner') {
-        const left = Math.min(from.x, to.x) * 10;
-        const right = Math.max(from.x, to.x) * 10;
+        const left = Math.min(from.x, to.x);
+        const right = Math.max(from.x, to.x);
         const y = from.y + 29;
         return [{ path: `M ${left} ${y} L ${right} ${y}`, type: relationship.type }];
       }
