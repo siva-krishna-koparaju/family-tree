@@ -95,7 +95,7 @@
                 @for (connection of selectedRelationships; track connection.member.id) {
                   <button type="button" class="related-person related-person-button" (click)="selectMember(connection.member.id)">
                     <span class="mini-avatar mint">{{ connection.member.initials }}</span>
-                    <span><strong>{{ connection.member.name }}</strong><small>{{ connection.label }}</small></span><button type="button" class="relationship-edit-button" aria-label="Edit relationship" (click)="openEditRelationship(connection.id, connection.type); $event.stopPropagation()">Edit</button>
+                    <span><strong>{{ connection.member.name }}</strong><small>{{ connection.label }}</small></span><button type="button" class="relationship-edit-button" aria-label="Edit relationship" (click)="openEditRelationship(connection.id, connection.type); $event.stopPropagation()">Edit</button><button type="button" class="relationship-edit-button relationship-remove-button" aria-label="Remove relationship" (click)="requestRelationshipDeletion(connection.id, connection.member.name, connection.type); $event.stopPropagation()">Remove</button>
                   </button>
                 }
               } @else { <p class="empty-selection">No relationships recorded yet.</p> }
@@ -151,6 +151,17 @@
           @if (formError) { <p class="form-error" role="alert">{{ formError }}</p> }
           <div class="modal-actions"><button type="button" class="secondary-button" (click)="closeEditPerson()">Cancel</button><button type="submit" class="add-button">Save changes</button></div>
         </form>
+      </section>
+    </div>
+  }
+
+  @if (relationshipPendingDeletion) {
+    <div class="modal-backdrop" (click)="cancelRelationshipDeletion()">
+      <section class="person-modal" role="dialog" aria-modal="true" aria-labelledby="remove-relationship-title" (click)="$event.stopPropagation()">
+        <div class="modal-heading"><div><span class="eyebrow">REMOVE CONNECTION</span><h2 id="remove-relationship-title">Remove this relationship?</h2></div><button type="button" class="close-inspector" aria-label="Close dialog" (click)="cancelRelationshipDeletion()">×</button></div>
+        <p>This removes the recorded connection to {{ relationshipPendingDeletion.name }}. Neither family member will be deleted.</p>
+        @if (formError) { <p class="form-error" role="alert">{{ formError }}</p> }
+        <div class="modal-actions"><button type="button" class="secondary-button" (click)="cancelRelationshipDeletion()">Keep connection</button><button type="button" class="add-button" (click)="confirmRelationshipDeletion()">Remove connection</button></div>
       </section>
     </div>
   }
