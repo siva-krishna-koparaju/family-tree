@@ -156,3 +156,47 @@
   .node-copy small { font-size: 10px; }
   .canvas-legend, .canvas-hint { font-size: 10px; }
 }
+
+/* Undo action should size to its label instead of inheriting the square icon button. */
+.canvas-actions .undo-delete-button {
+  width: auto;
+  min-width: max-content;
+  height: 34px;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  line-height: 1.2;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Let the diagram reclaim the inspector column when details are collapsed. */
+.tree-layout { grid-template-columns: minmax(0, 1fr) 235px; }
+.tree-layout.details-collapsed { grid-template-columns: minmax(0, 1fr) 48px; }
+.tree-layout.details-collapsed .tree-canvas { min-width: 0; }
+
+/* Consistent dialog typography for add/edit/confirmation dialogs. */
+.person-modal { font-size: 14px; }
+.person-modal .modal-heading .eyebrow { font-size: 10px; }
+.person-modal .modal-heading h2 { font-size: 21px; line-height: 1.3; }
+.person-modal > p { color: #687383; font-size: 13px; line-height: 1.55; }
+.person-modal .form-field { font-size: 13px; line-height: 1.4; }
+.person-modal .form-field input,
+.person-modal .form-field select,
+.person-modal .form-field textarea { font-size: 14px; }
+.person-modal .form-field small,
+.person-modal .relationship-form-help,
+.person-modal .source-note-help { font-size: 12px; line-height: 1.5; }
+.person-modal .form-error { font-size: 12px; line-height: 1.45; }
+.person-modal .modal-actions button { min-height: 38px; font-size: 13px; }
+.person-modal .close-inspector { font-size: 23px; }
+@media (max-width: 850px) {
+  .tree-layout.details-collapsed { grid-template-columns: minmax(0, 1fr) 48px; }
+}
+@media (max-width: 600px) {
+  .canvas-actions .undo-delete-button { font-size: 11px; padding-inline: 8px; }
+  .person-modal .modal-heading h2 { font-size: 19px; }
+  .person-modal > p { font-size: 13px; }
+}
