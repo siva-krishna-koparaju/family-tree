@@ -120,11 +120,14 @@ export class WorkspaceComponent implements OnInit {
     if(memberId===this.selectedMemberId)return 'Point of view';
     const direct=this.relationships.find(link=>(link.fromPersonId===this.selectedMemberId&&link.toPersonId===memberId)||(link.toPersonId===this.selectedMemberId&&link.fromPersonId===memberId));
     if(direct?.type==='partner')return 'Spouse / partner';
-    if(direct?.type==='parent-child')return direct.fromPersonId===memberId?'Child':'Parent';
-    if(direct?.type==='adoptive-parent-child')return direct.fromPersonId===memberId?'Adoptive child':'Adoptive parent';
+    const relative=this.members.find(person=>person.id===memberId);
+    if(direct?.type==='parent-child')return direct.fromPersonId===memberId?(relative?.gender==='female'?'Mother':relative?.gender==='male'?'Father':'Parent'):(relative?.gender==='female'?'Daughter':relative?.gender==='male'?'Son':'Child');
+    if(direct?.type==='adoptive-parent-child')return direct.fromPersonId===memberId?'Adoptive parent':'Adoptive child';
     const mine=this.relationships.filter(link=>link.toPersonId===this.selectedMemberId&&(link.type==='parent-child'||link.type==='adoptive-parent-child')).map(link=>link.fromPersonId),theirs=this.relationships.filter(link=>link.toPersonId===memberId&&(link.type==='parent-child'||link.type==='adoptive-parent-child')).map(link=>link.fromPersonId);
     if(mine.some(id=>theirs.includes(id)))return 'Sibling';
     if(mine.some(id=>this.relationships.some(link=>link.fromPersonId===memberId&&link.toPersonId===id&&link.type==='parent-child')))return 'Grandparent';
+    const myChildren=this.relationships.filter(link=>link.fromPersonId===this.selectedMemberId&&link.type==='parent-child').map(link=>link.toPersonId);
+    if(myChildren.some(id=>this.relationships.some(link=>link.fromPersonId===id&&link.toPersonId===memberId&&link.type==='parent-child')))return 'Grandchild';
     return 'Relative';
   }
 
@@ -307,8 +310,8 @@ export class WorkspaceComponent implements OnInit {
   async addPerson(): Promise<void> {
     const name=this.newPersonName.trim();if(!name){this.formError='Enter a name.';return;}
     const tones:StoredFamilyMember['tone'][]=['lavender','peach','mint','blue'];
-    const member:StoredFamilyMember={id:globalThis.crypto?.randomUUID?.()??'person-'+Date.now(),name,initials:name.split(/\s+/).slice(0,2).map(part=>part[0]).join('').toLocaleUpperCase(),tone:tones[this.members.length%tones.length]};
     const gender=this.newParentType==='mother'?'female':this.newParentType==='father'?'male':'unknown';
+    const member:StoredFamilyMember={id:globalThis.crypto?.randomUUID?.()??'person-'+Date.now(),name,gender,initials:name.split(/\s+/).slice(0,2).map(part=>part[0]).join('').toLocaleUpperCase(),tone:tones[this.members.length%tones.length]};
     const povId=this.selectedMemberId;
     this.saveStatus='Saving…';this.formError='';
     try{const relationship=await this.repository.addMember(member,this.newParentType==='none'?'':povId,'parent-child','related-is-parent',gender);this.members.push(member);if(relationship)this.relationships.push(relationship);this.selectedMemberId=povId;this.searchTerm='';this.saveStatus='Saved on this device';this.closeAddPerson();}
