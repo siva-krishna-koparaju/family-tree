@@ -104,7 +104,7 @@ export class WorkspaceComponent implements OnInit {
     });
   }
 
-  get treeConnectors(): string[] {
+  get treeConnectors(): Array<{ path: string; type: RelationshipType }> {
     const positions = new Map(this.treeNodes.map((node) => [node.id, node]));
     return this.relationships.flatMap((relationship) => {
       const from = positions.get(relationship.fromPersonId);
@@ -118,10 +118,10 @@ export class WorkspaceComponent implements OnInit {
         const left = Math.min(from.x, to.x) * 10;
         const right = Math.max(from.x, to.x) * 10;
         const y = from.y + 29;
-        return [`M ${left} ${y} L ${right} ${y}`];
+        return [{ path: `M ${left} ${y} L ${right} ${y}`, type: relationship.type }];
       }
       const midY = (y1 + y2) / 2;
-      return [`M ${x1} ${y1} C ${x1} ${midY}, ${x2} ${midY}, ${x2} ${y2}`];
+      return [{ path: `M ${x1} ${y1} C ${x1} ${midY}, ${x2} ${midY}, ${x2} ${y2}`, type: relationship.type }];
     });
   }
 
