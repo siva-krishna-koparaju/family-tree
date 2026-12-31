@@ -66,3 +66,8 @@
 
 .relationship-remove-button { color: #a85d5d; }
 .relationship-remove-button:hover { border-color: #e4bcbc; color: #a13f3f; }
+
+.relationship-copy { min-width: 0; flex: 1; }
+.verification-status { display: inline-block; margin-top: 4px; padding: 2px 5px; border-radius: 4px; background: #f3f4f7; color: #818998; font-size: 7px; font-weight: 700; letter-spacing: .2px; }
+.verification-status.is-verified { background: #eaf7f0; color: #438268; }
+.verification-toggle { margin-left: 0; }
