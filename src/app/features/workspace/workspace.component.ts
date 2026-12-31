@@ -293,12 +293,36 @@ export class WorkspaceComponent implements OnInit {
       this.formError = 'Enter a name, family role and choose a person to connect.';
       return;
     }
+
+    const relatedPerson = this.members.find((person) => person.id === this.relatedPersonId);
+    const generation = Number(this.newPersonGeneration);
+    if (!relatedPerson || !Number.isInteger(generation) || generation < 0) {
+      this.formError = 'Choose a valid family member and generation.';
+      return;
+    }
+    if (this.newRelationshipType === 'partner' && generation !== relatedPerson.generation) {
+      this.formError = 'Partners should be placed in the same generation.';
+      return;
+    }
+    if (this.newRelationshipType !== 'partner') {
+      const isRelatedPersonParent = this.newRelationshipDirection === 'related-is-parent';
+      const validOrder = isRelatedPersonParent
+        ? generation > relatedPerson.generation
+        : generation < relatedPerson.generation;
+      if (!validOrder) {
+        this.formError = isRelatedPersonParent
+          ? 'The new person must be in a later generation than their parent or guardian.'
+          : 'The new person must be in an earlier generation than the connected child.';
+        return;
+      }
+    }
+
     const tones: StoredFamilyMember['tone'][] = ['lavender', 'peach', 'mint', 'blue'];
     const member: StoredFamilyMember = {
       id: globalThis.crypto?.randomUUID?.() ?? 'person-' + Date.now(),
       name, role,
       initials: name.split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toLocaleUpperCase(),
-      generation: Number(this.newPersonGeneration),
+      generation,
       tone: tones[this.members.length % tones.length]
     };
     this.saveStatus = 'Saving…';
