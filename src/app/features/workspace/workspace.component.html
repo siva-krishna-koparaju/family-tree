@@ -129,11 +129,11 @@
               @for (person of members; track person.id) { <option [value]="person.id">{{ person.name }}</option> }
             </select>
           </label>
-          <label class="form-field">Spouse
-            <select name="newSpouseId" [(ngModel)]="newSpouseId">
-              <option value="">Not specified</option>
+          <label class="form-field">Spouse / partners
+            <select name="newSpouseIds" [(ngModel)]="newSpouseIds" multiple size="4" aria-describedby="spouse-selection-help">
               @for (person of members; track person.id) { <option [value]="person.id">{{ person.name }}</option> }
             </select>
+            <small id="spouse-selection-help">Select more than one to record multiple spouses. Use Ctrl (Windows) or Command (Mac) while selecting.</small>
           </label>
           @if (formError) { <p class="form-error" role="alert">{{ formError }}</p> }
           <div class="modal-actions"><button type="button" class="secondary-button" (click)="closeAddPerson()">Cancel</button><button type="submit" class="add-button">Add to tree</button></div>
