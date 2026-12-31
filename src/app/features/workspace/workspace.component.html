@@ -1,0 +1,102 @@
+<div class="app-shell">
+  <aside class="sidebar">
+    <a class="brand" href="/" aria-label="Kinship home">
+      <span class="brand-mark"><span></span><span></span><span></span></span>
+      <span>kinship<span class="brand-period">.</span></span>
+    </a>
+
+    <div class="workspace-label">WORKSPACE</div>
+    <nav class="main-nav" aria-label="Main navigation">
+      <a class="nav-item active" href="/" aria-current="page"><span class="nav-icon">⌘</span> Family tree</a>
+      <a class="nav-item" href="/" (click)="$event.preventDefault()"><span class="nav-icon">♙</span> People <span class="nav-count">6</span></a>
+      <a class="nav-item" href="/" (click)="$event.preventDefault()"><span class="nav-icon">⇧</span> Import records</a>
+    </nav>
+
+    <div class="sidebar-divider"></div>
+    <div class="workspace-label">YOUR FAMILY</div>
+    <button class="family-switch"><span class="family-avatar">R</span><span><strong>Rao family</strong><small>6 people · 3 generations</small></span><span class="chevron">⌄</span></button>
+
+    <div class="sidebar-bottom">
+      <div class="storage-status"><span class="status-dot"></span><span><strong>Stored on this device</strong><small>Your data stays private</small></span></div>
+      <button class="profile-button"><span class="profile-avatar">KR</span><span><strong>Kiran Rao</strong><small>Family administrator</small></span><span class="more">···</span></button>
+    </div>
+  </aside>
+
+  <main class="main-area">
+    <header class="topbar">
+      <div class="breadcrumb"><span>Rao family</span><span class="slash">/</span><strong>Family tree</strong></div>
+      <div class="top-actions">
+        <label class="search-box"><span>⌕</span><input type="search" placeholder="Find someone..." aria-label="Find a family member" [(ngModel)]="searchTerm"></label>
+        <button class="icon-button" aria-label="Notifications">♧</button>
+        <button class="add-button">＋ <span>Add person</span></button>
+      </div>
+    </header>
+
+    <section class="page-content">
+      <div class="page-heading">
+        <div><div class="eyebrow">YOUR FAMILY STORY</div><h1>Rao family tree</h1><p>Every branch has a story. Explore yours.</p></div>
+        <div class="heading-actions"><button class="secondary-button">↗ <span>Share view</span></button><button class="secondary-button">⇩ <span>Export</span></button></div>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat-card"><span class="stat-icon purple">♙</span><span><strong>06</strong><small>Family members</small></span></div>
+        <div class="stat-card"><span class="stat-icon green">⌘</span><span><strong>03</strong><small>Generations</small></span></div>
+        <div class="stat-card"><span class="stat-icon orange">♡</span><span><strong>05</strong><small>Connections</small></span></div>
+        <div class="stat-card privacy-stat"><span class="privacy-icon">✳</span><span><strong>Private by design</strong><small>Saved locally on your device</small></span></div>
+      </div>
+
+      <div class="canvas-heading"><div><h2>Family connections</h2><span class="canvas-subtitle">Explore the people and relationships that make your family.</span></div><div class="canvas-actions"><span class="live-indicator"><i></i> All changes saved</span><button class="canvas-tool" (click)="zoomOut()" aria-label="Zoom out">−</button><button class="zoom-value" (click)="resetZoom()">{{ zoom }}%</button><button class="canvas-tool" (click)="zoomIn()" aria-label="Zoom in">＋</button><button class="canvas-tool" aria-label="Fit to screen">⛶</button></div></div>
+
+      <div class="tree-layout">
+        <section class="tree-canvas" aria-label="Interactive family tree diagram">
+          <div class="canvas-grid"></div>
+          <div class="generation-label gen-one">GRANDPARENTS <span>GEN 01</span></div>
+          <div class="generation-label gen-two">PARENTS <span>GEN 02</span></div>
+          <div class="generation-label gen-three">CHILDREN <span>GEN 03</span></div>
+
+          <div class="tree-content" [style.transform]="'scale(' + zoom / 100 + ')'">
+            <svg class="connectors" viewBox="0 0 900 500" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M260 105 H400 M400 105 V178 H450 M450 178 V232 H260 M450 178 V232 H640" />
+              <path d="M260 270 V340 H450 M640 270 V340 H450" />
+              <path class="partner-link" d="M260 105 H400" />
+            </svg>
+            <div class="person-node node-grandpa" [class.selected]="selectedMemberId === 'p1'" (click)="selectMember('p1')" (keydown.enter)="selectMember('p1')" tabindex="0" role="button" aria-label="Select Raghavendra Rao">
+              <span class="node-avatar lavender">RR</span><span class="node-copy"><strong>Raghavendra Rao</strong><small>Grandfather</small></span><span class="node-menu">···</span>
+            </div>
+            <div class="person-node node-grandma" [class.selected]="selectedMemberId === 'p2'" (click)="selectMember('p2')" (keydown.enter)="selectMember('p2')" tabindex="0" role="button" aria-label="Select Lakshmi Devi">
+              <span class="node-avatar peach">LD</span><span class="node-copy"><strong>Lakshmi Devi</strong><small>Grandmother</small></span><span class="node-menu">···</span>
+            </div>
+            <div class="person-node node-father" [class.selected]="selectedMemberId === 'p3'" (click)="selectMember('p3')" (keydown.enter)="selectMember('p3')" tabindex="0" role="button" aria-label="Select Srinivas Rao">
+              <span class="node-avatar mint">SR</span><span class="node-copy"><strong>Srinivas Rao</strong><small>Father</small></span><span class="node-menu">···</span>
+            </div>
+            <div class="person-node node-mother" [class.selected]="selectedMemberId === 'p4'" (click)="selectMember('p4')" (keydown.enter)="selectMember('p4')" tabindex="0" role="button" aria-label="Select Anuradha Rao">
+              <span class="node-avatar peach">AR</span><span class="node-copy"><strong>Anuradha Rao</strong><small>Mother</small></span><span class="node-menu">···</span>
+            </div>
+            <div class="person-node node-me" [class.selected]="selectedMemberId === 'p5'" (click)="selectMember('p5')" (keydown.enter)="selectMember('p5')" tabindex="0" role="button" aria-label="Select Kiran Rao">
+              <span class="node-avatar blue">KR</span><span class="node-copy"><strong>Kiran Rao</strong><small>You · 28 years</small></span><span class="node-menu">···</span>
+            </div>
+            <div class="person-node node-sister" [class.selected]="selectedMemberId === 'p6'" (click)="selectMember('p6')" (keydown.enter)="selectMember('p6')" tabindex="0" role="button" aria-label="Select Meera Rao">
+              <span class="node-avatar lavender">MR</span><span class="node-copy"><strong>Meera Rao</strong><small>Sister · 24 years</small></span><span class="node-menu">···</span>
+            </div>
+          </div>
+          <div class="canvas-legend"><span><i class="legend-line"></i> Parent / child</span><span><i class="legend-dash"></i> Partner</span></div>
+          <div class="canvas-hint">Drag to explore · Select a person to view details</div>
+        </section>
+
+        <aside class="inspector">
+          <div class="inspector-header"><div><span class="eyebrow">PERSON DETAILS</span><h3>Selected member</h3></div><button class="close-inspector" aria-label="Close details">×</button></div>
+          @if (selectedMember; as person) {
+            <div class="inspector-person"><span class="inspector-avatar" [class]="person.tone">{{ person.initials }}</span><h3>{{ person.name }}</h3><span class="role-pill">{{ person.role }}</span></div>
+            <div class="detail-section"><span class="detail-label">FAMILY ROLE</span><div class="detail-value">{{ person.role }}</div></div>
+            <div class="detail-section"><span class="detail-label">GENERATION</span><div class="detail-value">Generation {{ person.generation + 1 }}</div></div>
+            <div class="detail-section"><span class="detail-label">RELATIONSHIPS</span><div class="related-person"><span class="mini-avatar mint">SR</span><span><strong>Family connections</strong><small>Connected in this tree</small></span></div></div>
+            <button class="edit-person-button">Edit person details <span>↗</span></button>
+          } @else {
+            <p class="empty-selection">Select a person in the tree to see their details.</p>
+          }
+        </aside>
+      </div>
+      <footer class="page-footer"><span>✳ Your family story belongs to you.</span><span>Kinship · Offline-first family records</span></footer>
+    </section>
+  </main>
+</div>
