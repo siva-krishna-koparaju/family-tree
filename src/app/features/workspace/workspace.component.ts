@@ -354,7 +354,7 @@ export class WorkspaceComponent implements OnInit {
 
   toggleSidebar(): void {
     this.isSidebarOpen = !this.isSidebarOpen;
-    this.changeDetectorRef.markForCheck();
+    this.changeDetector.markForCheck();
   }
 
   toggleDetailsPanel(): void {
