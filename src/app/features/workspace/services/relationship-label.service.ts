@@ -69,7 +69,7 @@ export class RelationshipLabelService {
     if(direct?.type==='partner')return 'Spouse / partner';
     if(direct?.type==='guardian-child')return direct.fromPersonId===selectedMemberId?'Ward':'Guardian';
     if(direct?.type==='adoptive-parent-child')return direct.fromPersonId===memberId?'Adoptive parent':'Adoptive child';
-    const blood=this.bloodRelationship(selectedMemberId,memberId);
+    const blood=this.bloodRelationship(selectedMemberId, memberId, members, relationships);
     if(blood)return blood;
     // Relatives of the selected person's spouse are in-laws.
     const povPartner=relationships.find(link=>link.type==='partner'&&(link.fromPersonId===selectedMemberId||link.toPersonId===selectedMemberId));
@@ -87,7 +87,7 @@ export class RelationshipLabelService {
     const targetPartner=relationships.find(link=>link.type==='partner'&&(link.fromPersonId===memberId||link.toPersonId===memberId));
     if(targetPartner){
       const spouseId=targetPartner.fromPersonId===memberId?targetPartner.toPersonId:targetPartner.fromPersonId;
-      const spouseBlood=this.bloodRelationship(selectedMemberId,spouseId);
+      const spouseBlood=this.bloodRelationship(spouseId, memberId, members, relationships);
       if(spouseBlood){
         if(['Father','Mother','Parent'].includes(spouseBlood))return 'Step-parent';
         if(['Son','Daughter','Child'].includes(spouseBlood))return this.gendered('child',member?.gender)==='Son'?'Son-in-law':this.gendered('child',member?.gender)==='Daughter'?'Daughter-in-law':'Child-in-law';
