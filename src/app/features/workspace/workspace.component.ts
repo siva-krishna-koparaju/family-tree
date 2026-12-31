@@ -136,6 +136,7 @@ export class WorkspaceComponent implements OnInit {
       const coupleCenter=(Math.min(...parents.map(node=>node.x))+Math.max(...parents.map(node=>node.x)))/2;
       const childBusY=parentBottom+Math.max(22,(childTop-parentBottom)*0.48);
       const childXs=children.map(node=>node.x),left=Math.min(...childXs),right=Math.max(...childXs);
+      const busLeft=Math.min(left,coupleCenter),busRight=Math.max(right,coupleCenter);
       // Join the parents as one unit, then drop from the centre to the sibling bus.
       let descentStart=parentBottom;
       if(parents.length>1){
@@ -145,7 +146,7 @@ export class WorkspaceComponent implements OnInit {
         descentStart=coupleY;
       }
       paths.push({path:'M '+coupleCenter+' '+descentStart+' L '+coupleCenter+' '+childBusY,type:'parent-child'});
-      if(children.length>1)paths.push({path:'M '+left+' '+childBusY+' L '+right+' '+childBusY,type:'parent-child'});
+      paths.push({path:'M '+busLeft+' '+childBusY+' L '+busRight+' '+childBusY,type:'parent-child'});
       for(const child of children)paths.push({path:'M '+child.x+' '+childBusY+' L '+child.x+' '+child.y,type:'parent-child'});
     }
     return paths;
