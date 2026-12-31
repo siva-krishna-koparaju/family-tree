@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { FamilyTreeRepository, StoredFamilyMember, StoredRelationship } from '../../core/storage/family-tree.repository';
+import { DeletedFamilyMemberSnapshot, FamilyTreeRepository, StoredFamilyMember, StoredRelationship } from '../../core/storage/family-tree.repository';
 import { RelationshipType } from '../../core/models/relationship.model';
 
 @Component({
@@ -19,6 +19,7 @@ export class WorkspaceComponent implements OnInit {
   isAddPersonOpen = false;
   isEditPersonOpen = false;
   isDeletePersonOpen = false;
+  lastDeletedSnapshot: DeletedFamilyMemberSnapshot | null = null;
   editPersonName = '';
   editPersonRole = '';
   newPersonName = '';
@@ -332,7 +333,7 @@ export class WorkspaceComponent implements OnInit {
     this.saveStatus = 'Deleting…';
     this.formError = '';
     try {
-      await this.repository.deleteMember(person.id);
+      this.lastDeletedSnapshot = await this.repository.deleteMember(person.id);
       const index = this.members.findIndex((member) => member.id === person.id);
       if (index >= 0) this.members.splice(index, 1);
       this.relationships = this.relationships.filter((relationship) =>
@@ -345,6 +346,26 @@ export class WorkspaceComponent implements OnInit {
     } catch {
       this.formError = 'Could not delete this person. Check browser storage and try again.';
       this.saveStatus = 'Delete failed';
+    }
+    this.changeDetector.markForCheck();
+  }
+
+  async undoDeletePerson(): Promise<void> {
+    const snapshot = this.lastDeletedSnapshot;
+    if (!snapshot) return;
+    this.saveStatus = 'Restoring…';
+    try {
+      const restored = await this.repository.restoreMember(snapshot);
+      this.members.push(restored);
+      this.relationships.push(...snapshot.relationships.map(({ id, fromPersonId, toPersonId, type }) =>
+        ({ id, fromPersonId, toPersonId, type })
+      ));
+      this.selectedMemberId = restored.id;
+      this.lastDeletedSnapshot = null;
+      this.saveStatus = 'Deletion undone';
+    } catch {
+      this.saveStatus = 'Restore failed';
+      this.formError = 'Could not restore this person. Their recovery data is still available; try again.';
     }
     this.changeDetector.markForCheck();
   }
