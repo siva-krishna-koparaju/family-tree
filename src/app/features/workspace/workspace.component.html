@@ -101,6 +101,7 @@
               } @else { <p class="empty-selection">No relationships recorded yet.</p> }
             </div>
             <button type="button" class="edit-person-button" (click)="openEditPerson()">Edit person details <span>↗</span></button>
+            <button type="button" class="edit-person-button" [disabled]="members.length <= 1" (click)="openDeletePerson()">Delete this person <span>×</span></button>
           } @else {
             <p class="empty-selection">Select a person in the tree to see their details.</p>
           }
@@ -150,6 +151,17 @@
           @if (formError) { <p class="form-error" role="alert">{{ formError }}</p> }
           <div class="modal-actions"><button type="button" class="secondary-button" (click)="closeEditPerson()">Cancel</button><button type="submit" class="add-button">Save changes</button></div>
         </form>
+      </section>
+    </div>
+  }
+
+  @if (isDeletePersonOpen && selectedMember; as person) {
+    <div class="modal-backdrop" (click)="closeDeletePerson()">
+      <section class="person-modal" role="dialog" aria-modal="true" aria-labelledby="delete-person-title" (click)="$event.stopPropagation()">
+        <div class="modal-heading"><div><span class="eyebrow">REMOVE FAMILY RECORD</span><h2 id="delete-person-title">Delete {{ person.name }}?</h2></div><button type="button" class="close-inspector" aria-label="Close dialog" (click)="closeDeletePerson()">×</button></div>
+        <p>This permanently removes this person and all relationships connected to them from this device. Other family members will remain.</p>
+        @if (formError) { <p class="form-error" role="alert">{{ formError }}</p> }
+        <div class="modal-actions"><button type="button" class="secondary-button" (click)="closeDeletePerson()">Cancel</button><button type="button" class="add-button" (click)="confirmDeletePerson()">Delete person</button></div>
       </section>
     </div>
   }
