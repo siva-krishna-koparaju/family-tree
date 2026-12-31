@@ -26,13 +26,8 @@ export class WorkspaceComponent implements OnInit {
   relationshipPendingDeletion: { id: string; name: string; type: RelationshipType } | null = null;
   lastDeletedSnapshot: DeletedFamilyMemberSnapshot | null = null;
   editPersonName = '';
-  editPersonRole = '';
   newPersonName = '';
-  newPersonRole = '';
-  newPersonGeneration = 2;
-  relatedPersonId = 'p5';
-  newRelationshipType: RelationshipType = 'parent-child';
-  newRelationshipDirection: 'related-is-parent' | 'related-is-child' = 'related-is-parent';
+  newParentType: 'mother' | 'father' | 'none' = 'none';
   formError = '';
   isLoading = true;
   storageError = '';
@@ -53,7 +48,6 @@ export class WorkspaceComponent implements OnInit {
       if (!this.members.some((member) => member.id === this.selectedMemberId)) {
         this.selectedMemberId = this.members[0]?.id ?? '';
       }
-      this.relatedPersonId = this.members.find((member) => member.id !== this.selectedMemberId)?.id ?? '';
       this.saveStatus = 'Saved on this device';
     } catch {
       this.storageError = 'Local storage is unavailable. Your changes cannot be saved in this browser.';
@@ -87,8 +81,7 @@ export class WorkspaceComponent implements OnInit {
   get filteredMembers(): StoredFamilyMember[] {
     const query = this.searchTerm.trim().toLocaleLowerCase();
     return query ? this.members.filter((member) =>
-      member.name.toLocaleLowerCase().includes(query) ||
-      member.role.toLocaleLowerCase().includes(query)
+      member.name.toLocaleLowerCase().includes(query)
     ) : this.members;
   }
 
@@ -97,34 +90,9 @@ export class WorkspaceComponent implements OnInit {
   }
 
 
-  get generationCount(): number {
-    return new Set(this.members.map((member) => member.generation)).size;
-  }
-
-  get availableGenerations(): number[] {
-    const highestExisting = Math.max(0, ...this.members.map((member) => member.generation));
-    const highestAvailable = Math.max(3, highestExisting + 1);
-    return Array.from({ length: highestAvailable + 1 }, (_, generation) => generation);
-  }
-
-  generationLabel(generation: number): string {
-    const labels = ['Grandparents', 'Parents', 'Children', 'Great-grandchildren'];
-    return `${labels[generation] ?? `Generation ${generation + 1}`} (Generation ${generation + 1})`;
-  }
-
-  get treeGenerations(): number[] {
-    return [...new Set(this.members.map((member) => member.generation))].sort((a, b) => a - b);
-  }
-
-  get treeHeight(): number {
-    return Math.max(560, (Math.max(0, ...this.treeGenerations) + 1) * 165 + 150);
-  }
-
-  get treeWidth(): number {
-    const rightmostNode = Math.max(0, ...this.treeNodes.map((node) => node.x));
-    return Math.max(900, rightmostNode + 220);
-  }
-
+  get generationCount(): number { return this.members.length; }
+  get treeHeight(): number { return Math.max(620,...this.treeNodes.map(node => node.y + 150)); }
+  get treeWidth(): number { return Math.max(980,...this.treeNodes.map(node => node.x + 230)); }
   get treeNodes(): Array<StoredFamilyMember & {x:number;y:number}> {
     const levels=new Map<string,number>(),root=this.selectedMemberId&&this.members.some(person=>person.id===this.selectedMemberId)?this.selectedMemberId:this.members[0]?.id;
     const links=this.relationships.filter(link=>link.type==='parent-child'||link.type==='adoptive-parent-child');
@@ -140,84 +108,24 @@ export class WorkspaceComponent implements OnInit {
     for(const [level,people] of rows){people.sort((a,b)=>a.id===root?-1:b.id===root?1:a.name.localeCompare(b.name));const width=people.length*220,canvas=Math.max(980,width+240),left=(canvas-width)/2;people.forEach((person,index)=>nodes.push({...person,x:left+index*220+110,y:120+(level-minLevel)*190}));}
     return nodes;
   }
-  get treeConnectors(): Array<{ path: string; type: RelationshipType }> {
-    const nodes = this.treeNodes;
-    const positions = new Map(nodes.map((node) => [node.id, node]));
-    const connectors: Array<{ path: string; type: RelationshipType }> = [];
-    const parentLinks = this.relationships.filter((relationship) =>
-      relationship.type === 'parent-child' || relationship.type === 'adoptive-parent-child'
-    );
-    const childIds = [...new Set(parentLinks.map((link) => link.toPersonId))];
-    const familyGroups = new Map<string, { parentIds: string[]; childIds: string[]; type: RelationshipType }>();
-
-    for (const childId of childIds) {
-      const links = parentLinks.filter((link) => link.toPersonId === childId);
-      const parentIds = links.map((link) => link.fromPersonId).sort();
-      const key = parentIds.join('|');
-      const group = familyGroups.get(key) ?? {
-        parentIds,
-        childIds: [],
-        type: links.some((link) => link.type === 'adoptive-parent-child')
-          ? 'adoptive-parent-child' : 'parent-child'
-      };
-      group.childIds.push(childId);
-      familyGroups.set(key, group);
-    }
-
-    for (const group of familyGroups.values()) {
-      const parents = group.parentIds.map((id) => positions.get(id)).filter((node) => !!node);
-      const children = group.childIds.map((id) => positions.get(id)).filter((node) => !!node);
-      if (!parents.length || !children.length) continue;
-
-      const parentBottom = Math.max(...parents.map((node) => node!.y + 59));
-      const childTop = Math.min(...children.map((node) => node!.y));
-      const busY = parentBottom + Math.max(12, (childTop - parentBottom) / 2);
-      const parentXs = parents.map((node) => node!.x);
-      const childXs = children.map((node) => node!.x);
-      const busLeft = Math.min(...parentXs, ...childXs);
-      const busRight = Math.max(...parentXs, ...childXs);
-
-      for (const parent of parents) {
-        connectors.push({
-          path: `M ${parent!.x} ${parent!.y + 59} L ${parent!.x} ${busY}`,
-          type: group.type
-        });
-      }
-      connectors.push({
-        path: `M ${busLeft} ${busY} L ${busRight} ${busY}`,
-        type: group.type
-      });
-      for (const child of children) {
-        connectors.push({
-          path: `M ${child!.x} ${busY} L ${child!.x} ${child!.y}`,
-          type: group.type
-        });
-      }
-    }
-
-    for (const relationship of this.relationships) {
-      if (relationship.type === 'parent-child' || relationship.type === 'adoptive-parent-child') continue;
-      const from = positions.get(relationship.fromPersonId);
-      const to = positions.get(relationship.toPersonId);
-      if (!from || !to) continue;
-      if (relationship.type === 'partner') {
-        const left = Math.min(from.x, to.x);
-        const right = Math.max(from.x, to.x);
-        connectors.push({
-          path: `M ${left} ${from.y + 29} L ${right} ${from.y + 29}`,
-          type: relationship.type
-        });
-      } else {
-        const startY = from.y + 59;
-        const endY = to.y;
-        const midY = (startY + endY) / 2;
-        connectors.push({
-          path: `M ${from.x} ${startY} C ${from.x} ${midY}, ${to.x} ${midY}, ${to.x} ${endY}`,
-          type: relationship.type
-        });
-      }
-    }
-    return connectors;
+  get treeConnectors(): Array<{path:string;type:RelationshipType}> {
+    const positions=new Map(this.treeNodes.map(node=>[node.id,node])),links=this.relationships.filter(link=>link.type==='parent-child'||link.type==='adoptive-parent-child');
+    const groups=new Map<string,{parents:string[];children:string[]}>();
+    for(const link of links){const parents=links.filter(item=>item.toPersonId===link.toPersonId).map(item=>item.fromPersonId).sort(),key=parents.join('|'),group=groups.get(key)??{parents,children:[]};group.children.push(link.toPersonId);groups.set(key,group);}
+    const paths:Array<{path:string;type:RelationshipType}>=[];
+    for(const group of groups.values()){const parents=group.parents.map(id=>positions.get(id)).filter((node):node is NonNullable<typeof node>=>!!node),children=[...new Set(group.children)].map(id=>positions.get(id)).filter((node):node is NonNullable<typeof node>=>!!node);if(!parents.length||!children.length)continue;const y=Math.max(...parents.map(node=>node.y+58))+28,xs=[...parents.map(node=>node.x),...children.map(node=>node.x)],left=Math.min(...xs),right=Math.max(...xs);for(const parent of parents)paths.push({path:'M '+parent.x+' '+(parent.y+58)+' L '+parent.x+' '+y,type:'parent-child'});paths.push({path:'M '+left+' '+y+' L '+right+' '+y,type:'parent-child'});for(const child of children)paths.push({path:'M '+child.x+' '+y+' L '+child.x+' '+child.y,type:'parent-child'});}
+    return paths;
+  }
+  relationshipToPov(memberId:string):string {
+    if(memberId===this.selectedMemberId)return 'Point of view';
+    const direct=this.relationships.find(link=>(link.fromPersonId===this.selectedMemberId&&link.toPersonId===memberId)||(link.toPersonId===this.selectedMemberId&&link.fromPersonId===memberId));
+    if(direct?.type==='partner')return 'Spouse / partner';
+    if(direct?.type==='parent-child')return direct.fromPersonId===memberId?'Child':'Parent';
+    if(direct?.type==='adoptive-parent-child')return direct.fromPersonId===memberId?'Adoptive child':'Adoptive parent';
+    const mine=this.relationships.filter(link=>link.toPersonId===this.selectedMemberId&&(link.type==='parent-child'||link.type==='adoptive-parent-child')).map(link=>link.fromPersonId),theirs=this.relationships.filter(link=>link.toPersonId===memberId&&(link.type==='parent-child'||link.type==='adoptive-parent-child')).map(link=>link.fromPersonId);
+    if(mine.some(id=>theirs.includes(id)))return 'Sibling';
+    if(mine.some(id=>this.relationships.some(link=>link.fromPersonId===memberId&&link.toPersonId===id&&link.type==='parent-child')))return 'Grandparent';
+    return 'Relative';
   }
 
   selectMember(memberId: string): void { this.selectedMemberId = memberId; }
@@ -230,11 +138,7 @@ export class WorkspaceComponent implements OnInit {
   openAddPerson(): void {
     this.formError = '';
     this.newPersonName = '';
-    this.newPersonRole = '';
-    this.newPersonGeneration = 2;
-    this.relatedPersonId = this.members.find((member) => member.id !== this.selectedMemberId)?.id ?? '';
-    this.newRelationshipType = 'parent-child';
-    this.newRelationshipDirection = 'related-is-parent';
+    this.newParentType = 'none';
     this.isAddPersonOpen = true;
   }
 
@@ -247,7 +151,6 @@ export class WorkspaceComponent implements OnInit {
     const person = this.selectedMember;
     if (!person) return;
     this.editPersonName = person.name;
-    this.editPersonRole = person.role;
     this.formError = '';
     this.isEditPersonOpen = true;
   }
@@ -380,15 +283,15 @@ export class WorkspaceComponent implements OnInit {
   async savePersonDetails(): Promise<void> {
     const person = this.selectedMember;
     if (!person) return;
-    if (!this.editPersonName.trim() || !this.editPersonRole.trim()) {
-      this.formError = 'Enter both a name and family role.';
+    if (!this.editPersonName.trim()) {
+      this.formError = 'Enter a name.';
       return;
     }
     this.saveStatus = 'Saving…';
     this.formError = '';
     try {
       const updated = await this.repository.updateMemberDetails(
-        person.id, this.editPersonName, this.editPersonRole
+        person.id, this.editPersonName
       );
       const index = this.members.findIndex((member) => member.id === person.id);
       if (index >= 0) this.members[index] = updated;
@@ -402,58 +305,14 @@ export class WorkspaceComponent implements OnInit {
   }
 
   async addPerson(): Promise<void> {
-    const name = this.newPersonName.trim();
-    const role = this.newPersonRole.trim();
-    if (!name || !role || !this.relatedPersonId) {
-      this.formError = 'Enter a name, family role and choose a person to connect.';
-      return;
-    }
-
-    const relatedPerson = this.members.find((person) => person.id === this.relatedPersonId);
-    const generation = Number(this.newPersonGeneration);
-    if (!relatedPerson || !Number.isInteger(generation) || generation < 0) {
-      this.formError = 'Choose a valid family member and generation.';
-      return;
-    }
-    if (this.newRelationshipType === 'partner' && generation !== relatedPerson.generation) {
-      this.formError = 'Partners should be placed in the same generation.';
-      return;
-    }
-    if (this.newRelationshipType !== 'partner') {
-      const isRelatedPersonParent = this.newRelationshipDirection === 'related-is-parent';
-      const validOrder = isRelatedPersonParent
-        ? generation > relatedPerson.generation
-        : generation < relatedPerson.generation;
-      if (!validOrder) {
-        this.formError = isRelatedPersonParent
-          ? 'The new person must be in a later generation than their parent or guardian.'
-          : 'The new person must be in an earlier generation than the connected child.';
-        return;
-      }
-    }
-
-    const tones: StoredFamilyMember['tone'][] = ['lavender', 'peach', 'mint', 'blue'];
-    const member: StoredFamilyMember = {
-      id: globalThis.crypto?.randomUUID?.() ?? 'person-' + Date.now(),
-      name, role,
-      initials: name.split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toLocaleUpperCase(),
-      generation,
-      tone: tones[this.members.length % tones.length]
-    };
-    this.saveStatus = 'Saving…';
-    this.formError = '';
-    try {
-      const relationship = await this.repository.addMember(member, this.relatedPersonId, this.newRelationshipType, this.newRelationshipDirection);
-      this.members.push(member);
-      this.relationships.push(relationship);
-      this.selectedMemberId = member.id;
-      this.searchTerm = '';
-      this.saveStatus = 'Saved on this device';
-      this.closeAddPerson();
-    } catch {
-      this.formError = 'Could not save this person and relationship. Check browser storage and try again.';
-      this.saveStatus = 'Save failed';
-    }
+    const name=this.newPersonName.trim();if(!name){this.formError='Enter a name.';return;}
+    const tones:StoredFamilyMember['tone'][]=['lavender','peach','mint','blue'];
+    const member:StoredFamilyMember={id:globalThis.crypto?.randomUUID?.()??'person-'+Date.now(),name,initials:name.split(/\s+/).slice(0,2).map(part=>part[0]).join('').toLocaleUpperCase(),tone:tones[this.members.length%tones.length]};
+    const gender=this.newParentType==='mother'?'female':this.newParentType==='father'?'male':'unknown';
+    const povId=this.selectedMemberId;
+    this.saveStatus='Saving…';this.formError='';
+    try{const relationship=await this.repository.addMember(member,this.newParentType==='none'?'':povId,'parent-child','related-is-parent',gender);this.members.push(member);if(relationship)this.relationships.push(relationship);this.selectedMemberId=povId;this.searchTerm='';this.saveStatus='Saved on this device';this.closeAddPerson();}
+    catch(error){this.formError=error instanceof Error?error.message:'Could not save this person.';this.saveStatus='Save failed';}
     this.changeDetector.markForCheck();
   }
 
