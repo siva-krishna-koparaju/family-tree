@@ -12,6 +12,7 @@ export interface Relationship {
   type: RelationshipType;
   verification: 'unverified' | 'verified';
   sourceRecordIds: string[];
+  sourceNote?: string;
   createdAt: string;
   updatedAt: string;
 }
