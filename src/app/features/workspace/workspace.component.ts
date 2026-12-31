@@ -85,6 +85,46 @@ export class WorkspaceComponent implements OnInit {
     return new Set(this.members.map((member) => member.generation)).size;
   }
 
+  get treeGenerations(): number[] {
+    return [...new Set(this.members.map((member) => member.generation))].sort((a, b) => a - b);
+  }
+
+  get treeHeight(): number {
+    return Math.max(560, (Math.max(0, ...this.treeGenerations) + 1) * 165 + 150);
+  }
+
+  get treeNodes(): Array<StoredFamilyMember & { x: number; y: number }> {
+    return this.treeGenerations.flatMap((generation) => {
+      const row = this.members.filter((member) => member.generation === generation);
+      return row.map((member, index) => ({
+        ...member,
+        x: ((index + 1) / (row.length + 1)) * 100,
+        y: 75 + generation * 165
+      }));
+    });
+  }
+
+  get treeConnectors(): string[] {
+    const positions = new Map(this.treeNodes.map((node) => [node.id, node]));
+    return this.relationships.flatMap((relationship) => {
+      const from = positions.get(relationship.fromPersonId);
+      const to = positions.get(relationship.toPersonId);
+      if (!from || !to) return [];
+      const x1 = from.x * 10;
+      const x2 = to.x * 10;
+      const y1 = from.y + 59;
+      const y2 = to.y;
+      if (relationship.type === 'partner') {
+        const left = Math.min(from.x, to.x) * 10;
+        const right = Math.max(from.x, to.x) * 10;
+        const y = from.y + 29;
+        return [`M ${left} ${y} L ${right} ${y}`];
+      }
+      const midY = (y1 + y2) / 2;
+      return [`M ${x1} ${y1} C ${x1} ${midY}, ${x2} ${midY}, ${x2} ${y2}`];
+    });
+  }
+
   selectMember(memberId: string): void { this.selectedMemberId = memberId; }
 
   searchMembers(): void {
