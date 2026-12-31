@@ -22,6 +22,7 @@ export class WorkspaceComponent implements OnInit {
   isEditRelationshipOpen = false;
   editRelationshipId = '';
   editRelationshipType: RelationshipType = 'parent-child';
+  relationshipPendingDeletion: { id: string; name: string; type: RelationshipType } | null = null;
   lastDeletedSnapshot: DeletedFamilyMemberSnapshot | null = null;
   editPersonName = '';
   editPersonRole = '';
@@ -349,6 +350,30 @@ export class WorkspaceComponent implements OnInit {
     } catch {
       this.formError = 'Could not delete this person. Check browser storage and try again.';
       this.saveStatus = 'Delete failed';
+    }
+    this.changeDetector.markForCheck();
+  }
+
+  requestRelationshipDeletion(relationshipId: string, name: string, type: RelationshipType): void {
+    this.relationshipPendingDeletion = { id: relationshipId, name, type };
+    this.formError = '';
+  }
+
+  cancelRelationshipDeletion(): void {
+    this.relationshipPendingDeletion = null;
+    this.formError = '';
+  }
+
+  async confirmRelationshipDeletion(): Promise<void> {
+    const pending = this.relationshipPendingDeletion;
+    if (!pending) return;
+    try {
+      await this.repository.deleteRelationship(pending.id);
+      this.relationships = this.relationships.filter((item) => item.id !== pending.id);
+      this.relationshipPendingDeletion = null;
+      this.saveStatus = 'Relationship removed';
+    } catch (error) {
+      this.formError = error instanceof Error ? error.message : 'Could not remove this relationship.';
     }
     this.changeDetector.markForCheck();
   }
