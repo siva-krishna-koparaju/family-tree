@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { FamilyTreeRepository, StoredFamilyMember } from '../../core/storage/family-tree.repository';
+import { FamilyTreeRepository, StoredFamilyMember, StoredRelationship } from '../../core/storage/family-tree.repository';
+import { RelationshipType } from '../../core/models/relationship.model';
 
 @Component({
   selector: 'app-workspace',
@@ -11,6 +12,7 @@ import { FamilyTreeRepository, StoredFamilyMember } from '../../core/storage/fam
 })
 export class WorkspaceComponent implements OnInit {
   readonly members: StoredFamilyMember[] = [];
+  relationships: StoredRelationship[] = [];
   selectedMemberId = 'p5';
   zoom = 100;
   searchTerm = '';
@@ -18,6 +20,8 @@ export class WorkspaceComponent implements OnInit {
   newPersonName = '';
   newPersonRole = '';
   newPersonGeneration = 2;
+  relatedPersonId = 'p5';
+  newRelationshipType: RelationshipType = 'parent-child';
   formError = '';
   isLoading = true;
   storageError = '';
@@ -30,11 +34,15 @@ export class WorkspaceComponent implements OnInit {
 
   async ngOnInit(): Promise<void> {
     try {
-      const savedMembers = await this.repository.loadMembers();
+      const [savedMembers, savedRelationships] = await Promise.all([
+        this.repository.loadMembers(), this.repository.loadRelationships()
+      ]);
       this.members.splice(0, this.members.length, ...savedMembers);
+      this.relationships = savedRelationships;
       if (!this.members.some((member) => member.id === this.selectedMemberId)) {
         this.selectedMemberId = this.members[0]?.id ?? '';
       }
+      this.relatedPersonId = this.members.find((member) => member.id !== this.selectedMemberId)?.id ?? '';
       this.saveStatus = 'Saved on this device';
     } catch {
       this.storageError = 'Local storage is unavailable. Your changes cannot be saved in this browser.';
@@ -47,6 +55,22 @@ export class WorkspaceComponent implements OnInit {
 
   get selectedMember(): StoredFamilyMember | undefined {
     return this.members.find((member) => member.id === this.selectedMemberId);
+  }
+
+  get selectedRelationships(): Array<{ member: StoredFamilyMember; label: string }> {
+    const personId = this.selectedMemberId;
+    return this.relationships.flatMap((relationship) => {
+      const isFrom = relationship.fromPersonId === personId;
+      const otherId = isFrom ? relationship.toPersonId : relationship.fromPersonId;
+      if (!isFrom && relationship.toPersonId !== personId) return [];
+      const member = this.members.find((item) => item.id === otherId);
+      if (!member) return [];
+      const label = relationship.type === 'partner' ? 'Partner' :
+        relationship.type === 'adoptive-parent-child' ? 'Adoptive parent / child' :
+        relationship.type === 'guardian-child' ? 'Guardian / child' :
+        (isFrom ? 'Parent' : 'Child');
+      return [{ member, label }];
+    });
   }
 
   get filteredMembers(): StoredFamilyMember[] {
@@ -73,6 +97,8 @@ export class WorkspaceComponent implements OnInit {
     this.newPersonName = '';
     this.newPersonRole = '';
     this.newPersonGeneration = 2;
+    this.relatedPersonId = this.members.find((member) => member.id !== this.selectedMemberId)?.id ?? '';
+    this.newRelationshipType = 'parent-child';
     this.isAddPersonOpen = true;
   }
 
@@ -84,33 +110,30 @@ export class WorkspaceComponent implements OnInit {
   async addPerson(): Promise<void> {
     const name = this.newPersonName.trim();
     const role = this.newPersonRole.trim();
-    if (!name || !role) {
-      this.formError = 'Enter a name and family role to continue.';
+    if (!name || !role || !this.relatedPersonId) {
+      this.formError = 'Enter a name, family role and choose a person to connect.';
       return;
     }
-
     const tones: StoredFamilyMember['tone'][] = ['lavender', 'peach', 'mint', 'blue'];
-    const initials = name.split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toLocaleUpperCase();
     const member: StoredFamilyMember = {
       id: globalThis.crypto?.randomUUID?.() ?? 'person-' + Date.now(),
-      name,
-      role,
-      initials,
+      name, role,
+      initials: name.split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toLocaleUpperCase(),
       generation: Number(this.newPersonGeneration),
       tone: tones[this.members.length % tones.length]
     };
-
     this.saveStatus = 'Saving…';
     this.formError = '';
     try {
-      await this.repository.addMember(member);
+      const relationship = await this.repository.addMember(member, this.relatedPersonId, this.newRelationshipType);
       this.members.push(member);
+      this.relationships.push(relationship);
       this.selectedMemberId = member.id;
       this.searchTerm = '';
       this.saveStatus = 'Saved on this device';
       this.closeAddPerson();
     } catch {
-      this.formError = 'Could not save this person. Check browser storage and try again.';
+      this.formError = 'Could not save this person and relationship. Check browser storage and try again.';
       this.saveStatus = 'Save failed';
     }
     this.changeDetector.markForCheck();
