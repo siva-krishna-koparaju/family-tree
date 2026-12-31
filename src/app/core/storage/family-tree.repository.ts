@@ -86,7 +86,7 @@ export class FamilyTreeRepository {
       ['p6', 'Meera Rao', 'Sister', 2]
     ] as const;
     const now = new Date().toISOString();
-    return names.map(([id, name, role, generation]) => ({
+    return names.map(([id, name, role, generation]): Person => ({
       id,
       familyId: FAMILY_ID,
       givenName: name,
