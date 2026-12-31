@@ -68,6 +68,38 @@ export class FamilyTreeRepository {
     type: RelationshipType,
     direction: 'related-is-parent' | 'related-is-child' = 'related-is-parent'
   ): Promise<StoredRelationship> {
+    const [people, families] = await Promise.all([
+      this.database.getAll<Person>('people'),
+      this.database.getAll<Family>('families')
+    ]);
+    const relatedPerson = people.find((person) =>
+      person.id === relatedPersonId && person.familyId === FAMILY_ID
+    );
+    if (!relatedPerson) throw new Error('The connected family member does not exist.');
+    if (member.id === relatedPersonId || people.some((person) => person.id === member.id)) {
+      throw new Error('This person already exists or cannot be connected to themselves.');
+    }
+    if (!families.some((family) => family.id === FAMILY_ID)) {
+      throw new Error('The family record is unavailable.');
+    }
+    if (!member.name.trim() || !member.role.trim() ||
+        !Number.isInteger(member.generation) || member.generation < 0) {
+      throw new Error('A name, family role and non-negative whole-number generation are required.');
+    }
+    const supportedTypes: RelationshipType[] = [
+      'parent-child', 'partner', 'adoptive-parent-child', 'guardian-child'
+    ];
+    if (!supportedTypes.includes(type)) throw new Error('Unsupported relationship type.');
+    if (type === 'partner' && member.generation !== relatedPerson.generation) {
+      throw new Error('Partners must be in the same generation.');
+    }
+    if (type !== 'partner') {
+      const validOrder = direction === 'related-is-parent'
+        ? member.generation > (relatedPerson.generation ?? 0)
+        : member.generation < (relatedPerson.generation ?? 0);
+      if (!validOrder) throw new Error('Parent-child relationships must follow generation order.');
+    }
+
     const now = new Date().toISOString();
     const person: Person = {
       id: member.id, familyId: FAMILY_ID, givenName: member.name, displayName: member.name,
