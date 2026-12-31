@@ -60,6 +60,19 @@ export class IndexedDbService {
     await this.runRequest<undefined>(database, storeName, (store) => store.delete(id));
   }
 
+  async addPersonAndRelationships(person: unknown, relationships: unknown[]): Promise<void> {
+    const database = await this.open();
+    await new Promise<void>((resolve, reject) => {
+      const transaction = database.transaction(['people', 'relationships'], 'readwrite');
+      transaction.objectStore('people').put(person);
+      const store = transaction.objectStore('relationships');
+      for (const relationship of relationships) store.put(relationship);
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error ?? new Error('Unable to save person and relationships.'));
+      transaction.onabort = () => reject(transaction.error ?? new Error('Person creation was cancelled.'));
+    });
+  }
+
   async deletePersonAndRelationships(personId: string): Promise<void> {
     const database = await this.open();
     await new Promise<void>((resolve, reject) => {
