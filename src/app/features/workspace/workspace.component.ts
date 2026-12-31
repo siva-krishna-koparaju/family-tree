@@ -22,6 +22,7 @@ export class WorkspaceComponent implements OnInit {
   newPersonGeneration = 2;
   relatedPersonId = 'p5';
   newRelationshipType: RelationshipType = 'parent-child';
+  newRelationshipDirection: 'related-is-parent' | 'related-is-child' = 'related-is-parent';
   formError = '';
   isLoading = true;
   storageError = '';
@@ -276,6 +277,7 @@ export class WorkspaceComponent implements OnInit {
     this.newPersonGeneration = 2;
     this.relatedPersonId = this.members.find((member) => member.id !== this.selectedMemberId)?.id ?? '';
     this.newRelationshipType = 'parent-child';
+    this.newRelationshipDirection = 'related-is-parent';
     this.isAddPersonOpen = true;
   }
 
@@ -302,7 +304,7 @@ export class WorkspaceComponent implements OnInit {
     this.saveStatus = 'Saving…';
     this.formError = '';
     try {
-      const relationship = await this.repository.addMember(member, this.relatedPersonId, this.newRelationshipType);
+      const relationship = await this.repository.addMember(member, this.relatedPersonId, this.newRelationshipType, this.newRelationshipDirection);
       this.members.push(member);
       this.relationships.push(relationship);
       this.selectedMemberId = member.id;
