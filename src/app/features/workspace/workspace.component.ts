@@ -208,9 +208,10 @@ export class WorkspaceComponent implements OnInit {
     if(!common.length)return null;
     const nearest=common[0],a=nearest.from,b=nearest.to;
     if(a===1&&b===1){
-      const shared=this.relationships.filter(link=>(link.type==='parent-child'||link.type==='adoptive-parent-child')&&link.toPersonId===fromId&&this.relationships.some(other=>(other.type==='parent-child'||other.type==='adoptive-parent-child')&&other.toPersonId===toId&&other.fromPersonId===link.fromPersonId)).length;
+      const sharedLinks=this.relationships.filter(link=>(link.type==='parent-child'||link.type==='adoptive-parent-child')&&link.toPersonId===fromId&&this.relationships.some(other=>(other.type==='parent-child'||other.type==='adoptive-parent-child')&&other.toPersonId===toId&&other.fromPersonId===link.fromPersonId));
       const label=this.gendered('sibling',targetGender);
-      return shared===1?'Half '+label.toLocaleLowerCase():label;
+      if(sharedLinks.some(link=>link.type==='adoptive-parent-child'))return 'Adoptive '+label.toLocaleLowerCase();
+      return sharedLinks.length===1?'Half '+label.toLocaleLowerCase():label;
     }
     if(a===1&&b===2)return this.gendered('auntuncle',targetGender);
     if(a===2&&b===1)return this.gendered('nieceNephew',targetGender);
