@@ -7,9 +7,7 @@ import { IndexedDbService } from './indexed-db.service';
 export interface StoredFamilyMember {
   id: string;
   name: string;
-  role: string;
   initials: string;
-  generation: number;
   tone: 'lavender' | 'peach' | 'mint' | 'blue';
 }
 export interface DeletedFamilyMemberSnapshot {
@@ -68,86 +66,31 @@ export class FamilyTreeRepository {
       .map(({ id, fromPersonId, toPersonId, type, verification, sourceNote }) => ({ id, fromPersonId, toPersonId, type, verification, sourceNote }));
   }
 
-  async addMember(
-    member: StoredFamilyMember,
-    relatedPersonId: string,
-    type: RelationshipType,
-    direction: 'related-is-parent' | 'related-is-child' = 'related-is-parent'
-  ): Promise<StoredRelationship> {
-    const [people, families] = await Promise.all([
-      this.database.getAll<Person>('people'),
-      this.database.getAll<Family>('families')
-    ]);
-    const relatedPerson = people.find((person) =>
-      person.id === relatedPersonId && person.familyId === FAMILY_ID
-    );
-    if (!relatedPerson) throw new Error('The connected family member does not exist.');
-    if (member.id === relatedPersonId || people.some((person) => person.id === member.id)) {
-      throw new Error('This person already exists or cannot be connected to themselves.');
-    }
-    if (!families.some((family) => family.id === FAMILY_ID)) {
-      throw new Error('The family record is unavailable.');
-    }
-    if (!member.name.trim() || !member.role.trim() ||
-        !Number.isInteger(member.generation) || member.generation < 0) {
-      throw new Error('A name, family role and non-negative whole-number generation are required.');
-    }
-    const supportedTypes: RelationshipType[] = [
-      'parent-child', 'partner', 'adoptive-parent-child', 'guardian-child'
-    ];
-    if (!supportedTypes.includes(type)) throw new Error('Unsupported relationship type.');
-    if (type === 'partner' && member.generation !== relatedPerson.generation) {
-      throw new Error('Partners must be in the same generation.');
-    }
-    if (type !== 'partner') {
-      const validOrder = direction === 'related-is-parent'
-        ? member.generation > (relatedPerson.generation ?? 0)
-        : member.generation < (relatedPerson.generation ?? 0);
-      if (!validOrder) throw new Error('Parent-child relationships must follow generation order.');
-    }
-
+  async addMember(member: StoredFamilyMember, relatedPersonId = '', type: RelationshipType = 'parent-child', direction: 'related-is-parent' | 'related-is-child' = 'related-is-parent', gender: Person['gender'] = 'unknown'): Promise<StoredRelationship | null> {
+    const [people, families] = await Promise.all([this.database.getAll<Person>('people'), this.database.getAll<Family>('families')]);
+    if (!families.some(family => family.id === FAMILY_ID)) throw new Error('The family record is unavailable.');
+    if (!member.name.trim() || people.some(person => person.id === member.id)) throw new Error('Enter a name and use a new person record.');
+    const relatedPerson = relatedPersonId ? people.find(person => person.id === relatedPersonId && person.familyId === FAMILY_ID) : undefined;
+    if (relatedPersonId && !relatedPerson) throw new Error('The connected family member does not exist.');
+    if (relatedPerson && member.id === relatedPersonId) throw new Error('A person cannot be connected to themselves.');
     const now = new Date().toISOString();
-    const person: Person = {
-      id: member.id, familyId: FAMILY_ID, givenName: member.name, displayName: member.name,
-      gender: 'unknown', familyRole: member.role, generation: member.generation,
-      createdAt: now, updatedAt: now
-    };
-    const relationship: Relationship = {
-      id: globalThis.crypto?.randomUUID?.() ?? 'relationship-' + Date.now(),
-      familyId: FAMILY_ID,
-      fromPersonId: type === 'partner' || direction === 'related-is-child' ? member.id : relatedPersonId,
-      toPersonId: type === 'partner' || direction === 'related-is-child' ? relatedPersonId : member.id,
-      type, verification: 'unverified', sourceRecordIds: [], createdAt: now, updatedAt: now
-    };
-    await this.database.put('people', person);
-    try {
-      await this.database.put('relationships', relationship);
-    } catch (error) {
-      await this.database.delete('people', person.id);
-      throw error;
-    }
-    return { id: relationship.id, fromPersonId: relationship.fromPersonId, toPersonId: relationship.toPersonId, type, verification: relationship.verification, sourceNote: relationship.sourceNote };
+    const person: Person = { id:member.id, familyId:FAMILY_ID, givenName:member.name, displayName:member.name, gender, createdAt:now, updatedAt:now };
+    let relationship: Relationship | null = null;
+    if (relatedPerson) relationship = { id:globalThis.crypto?.randomUUID?.() ?? 'relationship-' + Date.now(), familyId:FAMILY_ID, fromPersonId:direction === 'related-is-parent' ? member.id : relatedPerson.id, toPersonId:direction === 'related-is-parent' ? relatedPerson.id : member.id, type, verification:'unverified', sourceRecordIds:[], createdAt:now, updatedAt:now };
+    await this.database.put('people',person);
+    if (relationship) { try { await this.database.put('relationships',relationship); } catch (error) { await this.database.delete('people',person.id); throw error; } }
+    return relationship ? {id:relationship.id,fromPersonId:relationship.fromPersonId,toPersonId:relationship.toPersonId,type:relationship.type,verification:relationship.verification,sourceNote:relationship.sourceNote} : null;
   }
 
-  async updateMemberDetails(memberId: string, name: string, role: string): Promise<StoredFamilyMember> {
+  async updateMemberDetails(memberId: string, name: string): Promise<StoredFamilyMember> {
     const trimmedName = name.trim();
-    const trimmedRole = role.trim();
-    if (!trimmedName || !trimmedRole) {
-      throw new Error('A name and family role are required.');
-    }
+    if (!trimmedName) throw new Error('A name is required.');
     const people = await this.database.getAll<Person>('people');
-    const person = people.find((item) => item.id === memberId && item.familyId === FAMILY_ID);
+    const person = people.find(item => item.id === memberId && item.familyId === FAMILY_ID);
     if (!person) throw new Error('The family member could not be found.');
-
-    const updated: Person = {
-      ...person,
-      givenName: trimmedName,
-      displayName: trimmedName,
-      familyRole: trimmedRole,
-      updatedAt: new Date().toISOString()
-    };
-    await this.database.put('people', updated);
-    return this.toMember(updated, people.findIndex((item) => item.id === memberId));
+    const updated: Person = {...person,givenName:trimmedName,displayName:trimmedName,updatedAt:new Date().toISOString()};
+    await this.database.put('people',updated);
+    return this.toMember(updated,people.findIndex(item => item.id === memberId));
   }
 
   async updateRelationshipType(relationshipId: string, type: RelationshipType): Promise<StoredRelationship> {
@@ -160,12 +103,6 @@ export class FamilyTreeRepository {
     const from = people.find((person) => person.id === current.fromPersonId && person.familyId === FAMILY_ID);
     const to = people.find((person) => person.id === current.toPersonId && person.familyId === FAMILY_ID);
     if (!from || !to) throw new Error('Both people in this relationship must exist.');
-    if (type === 'partner' && from.generation !== to.generation) {
-      throw new Error('Partners must be in the same generation.');
-    }
-    if (type !== 'partner' && (from.generation ?? 0) >= (to.generation ?? 0)) {
-      throw new Error('Parent or guardian relationships must point from an earlier to a later generation.');
-    }
     const updated: Relationship = { ...current, type, updatedAt: new Date().toISOString() };
     await this.database.put('relationships', updated);
     return { id: updated.id, fromPersonId: updated.fromPersonId, toPersonId: updated.toPersonId, type, verification: updated.verification, sourceNote: updated.sourceNote };
@@ -181,10 +118,6 @@ export class FamilyTreeRepository {
     const from = people.find((person) => person.id === current.fromPersonId && person.familyId === FAMILY_ID);
     const to = people.find((person) => person.id === current.toPersonId && person.familyId === FAMILY_ID);
     if (!from || !to) throw new Error('Both people in this relationship must exist.');
-    if (type === 'partner' && from.generation !== to.generation) throw new Error('Partners must be in the same generation.');
-    if (type !== 'partner' && (from.generation ?? 0) >= (to.generation ?? 0)) {
-      throw new Error('Parent or guardian relationships must point from an earlier to a later generation.');
-    }
     const updated: Relationship = { ...current, type, sourceNote: sourceNote.trim(), updatedAt: new Date().toISOString() };
     await this.database.put('relationships', updated);
     return { id: updated.id, fromPersonId: updated.fromPersonId, toPersonId: updated.toPersonId, type: updated.type, verification: updated.verification, sourceNote: updated.sourceNote };
@@ -264,9 +197,8 @@ export class FamilyTreeRepository {
     const name = person.displayName || [person.givenName, person.middleName, person.familyName].filter(Boolean).join(' ');
     return {
       id: person.id, name,
-      role: person.familyRole || 'Family member',
       initials: name.split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toLocaleUpperCase(),
-      generation: person.generation ?? 0, tone: TONES[index % TONES.length]
+      tone: TONES[index % TONES.length]
     };
   }
 
@@ -279,7 +211,7 @@ export class FamilyTreeRepository {
     const now = new Date().toISOString();
     return names.map(([id, name, role, generation]): Person => ({
       id, familyId: FAMILY_ID, givenName: name, displayName: name,
-      gender: 'unknown', familyRole: role, generation, createdAt: now, updatedAt: now
+      gender: 'unknown', createdAt: now, updatedAt: now
     }));
   }
 }
