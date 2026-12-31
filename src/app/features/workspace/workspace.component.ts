@@ -105,7 +105,7 @@ export class WorkspaceComponent implements OnInit {
     const minLevel=Math.min(0,...levels.values()),rows=new Map<number,StoredFamilyMember[]>();
     for(const person of this.members){const level=levels.get(person.id)??0,row=rows.get(level)??[];row.push(person);rows.set(level,row);}
     const nodes:Array<StoredFamilyMember & {x:number;y:number}>=[];
-    for(const [level,people] of rows){people.sort((a,b)=>a.id===root?-1:b.id===root?1:a.name.localeCompare(b.name));const width=people.length*220,canvas=Math.max(980,width+240),left=(canvas-width)/2;people.forEach((person,index)=>nodes.push({...person,x:left+index*220+110,y:120+(level-minLevel)*190}));}
+    for(const [level,people] of rows){people.sort((a,b)=>a.name.localeCompare(b.name));const rootIndex=people.findIndex(person=>person.id===root);if(rootIndex>=0){const [pov]=people.splice(rootIndex,1);people.splice(Math.floor(people.length/2),0,pov);}const width=people.length*220,canvas=Math.max(980,width+240),left=(canvas-width)/2;people.forEach((person,index)=>nodes.push({...person,x:left+index*220+110,y:120+(level-minLevel)*190}));}
     return nodes;
   }
   get treeConnectors(): Array<{path:string;type:RelationshipType}> {
