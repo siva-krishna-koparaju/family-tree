@@ -97,7 +97,16 @@
             <div class="inspector-person"><span class="inspector-avatar" [class]="person.tone">{{ person.initials }}</span><h3>{{ person.name }}</h3><span class="role-pill">{{ person.role }}</span></div>
             <div class="detail-section"><span class="detail-label">FAMILY ROLE</span><div class="detail-value">{{ person.role }}</div></div>
             <div class="detail-section"><span class="detail-label">GENERATION</span><div class="detail-value">Generation {{ person.generation + 1 }}</div></div>
-            <div class="detail-section"><span class="detail-label">RELATIONSHIPS</span><div class="related-person"><span class="mini-avatar mint">SR</span><span><strong>Family connections</strong><small>Connected in this tree</small></span></div></div>
+            <div class="detail-section"><span class="detail-label">RELATIONSHIPS · {{ selectedRelationships.length }}</span>
+              @if (selectedRelationships.length) {
+                @for (connection of selectedRelationships; track connection.member.id) {
+                  <button type="button" class="related-person related-person-button" (click)="selectMember(connection.member.id)">
+                    <span class="mini-avatar mint">{{ connection.member.initials }}</span>
+                    <span><strong>{{ connection.member.name }}</strong><small>{{ connection.label }}</small></span>
+                  </button>
+                }
+              } @else { <p class="empty-selection">No relationships recorded yet.</p> }
+            </div>
             <button class="edit-person-button">Edit person details <span>↗</span></button>
           } @else {
             <p class="empty-selection">Select a person in the tree to see their details.</p>
@@ -116,6 +125,15 @@
           <label class="form-field">Full name<input name="personName" [(ngModel)]="newPersonName" placeholder="e.g. Arjun Rao" required></label>
           <label class="form-field">Family role<input name="personRole" [(ngModel)]="newPersonRole" placeholder="e.g. Uncle, Cousin, Daughter" required></label>
           <label class="form-field">Generation<select name="generation" [(ngModel)]="newPersonGeneration"><option [ngValue]="0">Grandparents (Generation 1)</option><option [ngValue]="1">Parents (Generation 2)</option><option [ngValue]="2">Children (Generation 3)</option><option [ngValue]="3">Great-grandchildren (Generation 4)</option></select></label>
+          <label class="form-field">Connect this person to<select name="relatedPerson" [(ngModel)]="relatedPersonId" required>
+            @for (member of members; track member.id) { <option [value]="member.id">{{ member.name }}</option> }
+          </select></label>
+          <label class="form-field">Relationship<select name="relationshipType" [(ngModel)]="newRelationshipType">
+            <option value="parent-child">Parent / child</option>
+            <option value="partner">Spouse / partner</option>
+            <option value="adoptive-parent-child">Adoptive parent / child</option>
+            <option value="guardian-child">Guardian / child</option>
+          </select></label>
           @if (formError) { <p class="form-error" role="alert">{{ formError }}</p> }
           <div class="modal-actions"><button type="button" class="secondary-button" (click)="closeAddPerson()">Cancel</button><button type="submit" class="add-button">Add to tree</button></div>
         </form>
