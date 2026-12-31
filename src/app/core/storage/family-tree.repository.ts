@@ -44,6 +44,12 @@ export class FamilyTreeRepository {
       familyPeople = seed;
     }
     const savedRelationships = await this.database.getAll<Relationship>('relationships');
+    const obsoleteSeedSiblingLink = savedRelationships.find((relationship) =>
+      relationship.familyId === FAMILY_ID &&
+      relationship.id === 'rel-p5-p6-guardian-child');
+    if (obsoleteSeedSiblingLink) {
+      await this.database.delete('relationships', obsoleteSeedSiblingLink.id);
+    }
     if (!savedRelationships.some((relationship) => relationship.familyId === FAMILY_ID)) {
       await this.seedRelationships();
     }
@@ -88,7 +94,6 @@ export class FamilyTreeRepository {
       ['p3', 'p4', 'partner'],
       ['p3', 'p5', 'parent-child'], ['p4', 'p5', 'parent-child'],
       ['p3', 'p6', 'parent-child'], ['p4', 'p6', 'parent-child'],
-      ['p5', 'p6', 'guardian-child']
     ];
     for (const [fromPersonId, toPersonId, type] of links) {
       const relationship: Relationship = {
