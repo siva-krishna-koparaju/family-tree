@@ -82,8 +82,9 @@
           <div class="canvas-hint">Drag the background to pan · Ctrl + scroll to zoom · Select a person for details</div>
         </section>
 
-        <aside class="inspector">
-          <div class="inspector-header"><div><span class="eyebrow">PERSON DETAILS</span><h3>Selected member</h3></div><button class="close-inspector" aria-label="Close details">×</button></div>
+        <aside class="inspector" [class.inspector-collapsed]="!isDetailsPanelOpen">
+          <div class="inspector-header"><div><span class="eyebrow">PERSON DETAILS</span><h3>Selected member</h3></div><button type="button" class="close-inspector" [attr.aria-label]="isDetailsPanelOpen ? 'Collapse person details' : 'Expand person details'" [attr.aria-expanded]="isDetailsPanelOpen" (click)="toggleDetailsPanel()">{{ isDetailsPanelOpen ? '›' : '‹' }}</button></div>
+          @if (isDetailsPanelOpen) {
           @if (selectedMember; as person) {
             <div class="inspector-person"><span class="inspector-avatar" [class]="person.tone">{{ person.initials }}</span><h3>{{ person.name }}</h3><span class="role-pill">Selected point of view</span></div>
             <div class="detail-section"><span class="detail-label">POINT OF VIEW</span><div class="detail-value">Relationship labels are calculated from this person.</div></div>
@@ -101,6 +102,7 @@
             <button type="button" class="edit-person-button" [disabled]="members.length <= 1" (click)="openDeletePerson()">Delete this person <span>×</span></button>
           } @else {
             <p class="empty-selection">Select a person in the tree to see their details.</p>
+          }
           }
         </aside>
       </div>
