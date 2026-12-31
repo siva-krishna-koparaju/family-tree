@@ -135,3 +135,24 @@
 .form-field input, .form-field select, .form-field textarea { font-size: 13px; }
 .source-note-help, .form-error { font-size: 11px; }
 .relationship-source-note { font-size: 10px; }
+
+
+/* App-wide typography baseline: keep secondary text readable at every viewport. */
+.app-shell { font-size: 13px; }
+.app-shell small { font-size: 10px; }
+.app-shell button, .app-shell input, .app-shell select, .app-shell textarea { font-family: 'DM Sans', sans-serif; }
+.workspace-label, .eyebrow, .generation-label, .canvas-legend, .canvas-hint,
+.page-footer, .verification-status, .relationship-source-note,
+.source-note-help, .form-error { font-size: 10px; }
+.generation-label span, .role-pill, .detail-label { font-size: 10px; }
+.nav-count, .stat-card small, .node-copy small, .related-person small { font-size: 10px; }
+.secondary-button, .edit-person-button, .relationship-edit-button,
+.zoom-value, .pov-picker, .pov-picker select { font-size: 11px; }
+.form-field { font-size: 12px; }
+.form-field input, .form-field select, .form-field textarea { font-size: 13px; line-height: 1.4; }
+@media (max-width: 600px) {
+  .page-heading h1 { font-size: 23px; }
+  .node-copy strong { font-size: 12px; }
+  .node-copy small { font-size: 10px; }
+  .canvas-legend, .canvas-hint { font-size: 10px; }
+}
