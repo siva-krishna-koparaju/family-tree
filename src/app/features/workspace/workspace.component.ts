@@ -102,7 +102,7 @@ export class WorkspaceComponent implements OnInit {
       const parentAnchor = (member: StoredFamilyMember): number => {
         const parents = this.relationships
           .filter((relationship) =>
-            relationship.type !== 'partner' &&
+            (relationship.type === 'parent-child' || relationship.type === 'adoptive-parent-child') &&
             relationship.toPersonId === member.id &&
             previousPositions.has(relationship.fromPersonId))
           .map((relationship) => previousPositions.get(relationship.fromPersonId)!);
