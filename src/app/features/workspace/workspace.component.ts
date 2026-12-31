@@ -149,20 +149,85 @@ export class WorkspaceComponent implements OnInit {
     return paths;
   }
 
-  relationshipToPov(memberId:string):string {
+  private ancestorDistances(personId:string):Map<string,number>{
+    const distances=new Map<string,number>(),queue:[string,number][]=[[personId,0]];
+    while(queue.length){
+      const [current,distance]=queue.shift()!;
+      for(const link of this.relationships.filter(item=>(item.type==='parent-child'||item.type==='adoptive-parent-child')&&item.toPersonId===current)){
+        if(!distances.has(link.fromPersonId)){distances.set(link.fromPersonId,distance+1);queue.push([link.fromPersonId,distance+1]);}
+      }
+    }
+    return distances;
+  }
+
+  private gendered(term:string,gender:StoredFamilyMember['gender']):string{
+    const forms:Record<string,[string,string,string]>={
+      parent:['Parent','Father','Mother'],child:['Child','Son','Daughter'],
+      sibling:['Sibling','Brother','Sister'],grandparent:['Grandparent','Grandfather','Grandmother'],
+      grandchild:['Grandchild','Grandson','Granddaughter'],auntuncle:['Aunt / uncle','Uncle','Aunt'],
+      nieceNephew:['Niece / nephew','Nephew','Niece']
+    };
+    const form=forms[term];
+    if(!form)return term;
+    return gender==='male'?form[1]:gender==='female'?form[2]:form[0];
+  }
+
+  private bloodRelationship(fromId:string,toId:string):string|null{
+    if(fromId===toId)return 'Point of view';
+    const target=this.members.find(person=>person.id===toId),fromAncestors=this.ancestorDistances(fromId),toAncestors=this.ancestorDistances(toId);
+    const targetGender=target?.gender;
+    const fromDistance=fromAncestors.get(toId);
+    if(fromDistance!==undefined){
+      if(fromDistance===1)return this.gendered('parent',targetGender);
+      if(fromDistance===2)return this.gendered('grandparent',targetGender);
+      return 'Great-'.repeat(Math.max(1,fromDistance-2))+this.gendered('grandparent',targetGender).toLocaleLowerCase();
+    }
+    const toDistance=toAncestors.get(fromId);
+    if(toDistance!==undefined){
+      if(toDistance===1)return this.gendered('child',targetGender);
+      if(toDistance===2)return this.gendered('grandchild',targetGender);
+      return 'Great-'.repeat(Math.max(1,toDistance-2))+this.gendered('grandchild',targetGender).toLocaleLowerCase();
+    }
+    const common=[...fromAncestors.entries()].filter(([id])=>toAncestors.has(id))
+      .map(([id,distance])=>({id,from:distance,to:toAncestors.get(id)!}))
+      .sort((a,b)=>(a.from+a.to)-(b.from+b.to)||Math.max(a.from,a.to)-Math.max(b.from,b.to));
+    if(!common.length)return null;
+    const nearest=common[0],a=nearest.from,b=nearest.to;
+    if(a===1&&b===1){
+      const shared=this.relationships.filter(link=>(link.type==='parent-child'||link.type==='adoptive-parent-child')&&link.toPersonId===fromId&&this.relationships.some(other=>(other.type==='parent-child'||other.type==='adoptive-parent-child')&&other.toPersonId===toId&&other.fromPersonId===link.fromPersonId)).length;
+      const label=this.gendered('sibling',targetGender);
+      return shared===1?'Half '+label.toLocaleLowerCase():label;
+    }
+    if(a===1&&b===2)return this.gendered('auntuncle',targetGender);
+    if(a===2&&b===1)return this.gendered('nieceNephew',targetGender);
+    if(a===1&&b>2)return 'Great-'.repeat(b-2)+this.gendered('auntuncle',targetGender).toLocaleLowerCase();
+    if(a>2&&b===1)return 'Great-'.repeat(a-2)+this.gendered('nieceNephew',targetGender).toLocaleLowerCase();
+    const degree=Math.min(a,b)-1,removal=Math.abs(a-b);
+    const ordinal=['','first','second','third','fourth','fifth','sixth','seventh','eighth','ninth','tenth'][degree]??(degree+'th');
+    return ordinal+' cousin'+(removal?' '+removal+' time'+(removal===1?'':'s')+' removed':'');
+  }
+
+  relationshipToPov(memberId:string):string{
     if(memberId===this.selectedMemberId)return 'Point of view';
     const direct=this.relationships.find(link=>(link.fromPersonId===this.selectedMemberId&&link.toPersonId===memberId)||(link.toPersonId===this.selectedMemberId&&link.fromPersonId===memberId));
     if(direct?.type==='partner')return 'Spouse / partner';
-    const relative=this.members.find(person=>person.id===memberId);
-    if(direct?.type==='parent-child')return direct.fromPersonId===memberId?(relative?.gender==='female'?'Mother':relative?.gender==='male'?'Father':'Parent'):(relative?.gender==='female'?'Daughter':relative?.gender==='male'?'Son':'Child');
-    if(direct?.type==='adoptive-parent-child')return direct.fromPersonId===memberId?'Adoptive parent':'Adoptive child';
-    const mine=this.relationships.filter(link=>link.toPersonId===this.selectedMemberId&&(link.type==='parent-child'||link.type==='adoptive-parent-child')).map(link=>link.fromPersonId),theirs=this.relationships.filter(link=>link.toPersonId===memberId&&(link.type==='parent-child'||link.type==='adoptive-parent-child')).map(link=>link.fromPersonId);
-    if(mine.some(id=>theirs.includes(id)))return 'Sibling';
-    if(mine.some(id=>this.relationships.some(link=>link.fromPersonId===memberId&&link.toPersonId===id&&link.type==='parent-child')))return 'Grandparent';
-    const myChildren=this.relationships.filter(link=>link.fromPersonId===this.selectedMemberId&&link.type==='parent-child').map(link=>link.toPersonId);
-    if(myChildren.some(id=>this.relationships.some(link=>link.fromPersonId===id&&link.toPersonId===memberId&&link.type==='parent-child')))return 'Grandchild';
+    if(direct?.type==='guardian-child')return direct.fromPersonId===this.selectedMemberId?'Ward':'Guardian';
+    const blood=this.bloodRelationship(this.selectedMemberId,memberId);
+    if(blood)return blood;
+    // A spouse of a blood relative is an in-law; a spouse of a parent/child is a step-parent/child.
+    const partner=this.relationships.find(link=>link.type==='partner'&&(link.fromPersonId===memberId||link.toPersonId===memberId));
+    if(partner){
+      const spouseId=partner.fromPersonId===memberId?partner.toPersonId:partner.fromPersonId;
+      const spouseBlood=this.bloodRelationship(this.selectedMemberId,spouseId);
+      if(spouseBlood){
+        if(spouseBlood==='Father'||spouseBlood==='Mother'||spouseBlood==='Parent')return 'Step-parent';
+        if(spouseBlood==='Son'||spouseBlood==='Daughter'||spouseBlood==='Child')return 'Child-in-law';
+        return spouseBlood.toLocaleLowerCase().replace(/s$/,'')+'-in-law';
+      }
+    }
     return 'Relative';
   }
+
 
   selectMember(memberId: string): void { this.selectedMemberId = memberId; }
 
