@@ -105,3 +105,33 @@
 .inspector.inspector-collapsed .inspector-header { justify-content: center; }
 .inspector.inspector-collapsed .inspector-header > div { display: none; }
 .inspector.inspector-collapsed .close-inspector { width: 30px; height: 30px; border: 1px solid #e6e9f0; border-radius: 8px; background: #f7f8fc; color: #5964c8; font-size: 20px; }
+
+
+/* Readable, consistent application typography */
+.brand { font-size: 20px; letter-spacing: -.6px; }
+.workspace-label { font-size: 10px; }
+.nav-item { font-size: 13px; }
+.family-switch strong, .profile-button strong { font-size: 12px; }
+.family-switch small, .profile-button small, .storage-status small { font-size: 10px; }
+.storage-status strong { font-size: 11px; }
+.breadcrumb { font-size: 12px; }
+.search-box input { font-size: 12px; }
+.add-button { font-size: 12px; }
+.eyebrow { font-size: 10px; }
+.page-heading h1 { font-size: 28px; }
+.page-heading p { font-size: 13px; }
+.stat-card strong { font-size: 18px; }
+.stat-card small { font-size: 11px; }
+.canvas-heading h2 { font-size: 16px; }
+.canvas-subtitle, .live-indicator { font-size: 11px; }
+.dynamic-person-node .node-copy strong { font-size: 12px; }
+.dynamic-person-node .node-copy small { font-size: 10px; }
+.node-menu { font-size: 12px; }
+.inspector-header h3, .inspector-person h3 { font-size: 14px; }
+.role-pill, .detail-label { font-size: 10px; }
+.detail-value, .related-person strong { font-size: 12px; }
+.related-person small, .empty-selection { font-size: 11px; }
+.form-field { font-size: 12px; }
+.form-field input, .form-field select, .form-field textarea { font-size: 13px; }
+.source-note-help, .form-error { font-size: 11px; }
+.relationship-source-note { font-size: 10px; }
