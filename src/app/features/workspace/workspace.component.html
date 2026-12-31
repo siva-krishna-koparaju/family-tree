@@ -14,7 +14,7 @@
 
     <div class="sidebar-divider"></div>
     <div class="workspace-label">YOUR FAMILY</div>
-    <button class="family-switch"><span class="family-avatar">R</span><span><strong>Rao family</strong><small>6 people · 3 generations</small></span><span class="chevron">⌄</span></button>
+    <button class="family-switch"><span class="family-avatar">R</span><span><strong>Rao family</strong><small>{{ members.length }} people · {{ generationCount }} generations</small></span><span class="chevron">⌄</span></button>
 
     <div class="sidebar-bottom">
       <div class="storage-status"><span class="status-dot"></span><span><strong>Stored on this device</strong><small>Your data stays private</small></span></div>
@@ -28,7 +28,7 @@
       <div class="top-actions">
         <label class="search-box"><span>⌕</span><input type="search" placeholder="Find someone..." aria-label="Find a family member" [(ngModel)]="searchTerm" (ngModelChange)="searchMembers()"></label>
         <button class="icon-button" aria-label="Notifications">♧</button>
-        <button class="add-button" (click)="openAddPerson()">＋ <span>Add person</span></button>
+        <button class="add-button" [disabled]="isLoading || !!storageError" (click)="openAddPerson()">＋ <span>Add person</span></button>
       </div>
     </header>
 
@@ -45,10 +45,12 @@
         <div class="stat-card privacy-stat"><span class="privacy-icon">✳</span><span><strong>Private by design</strong><small>Saved locally on your device</small></span></div>
       </div>
 
-      <div class="canvas-heading"><div><h2>Family connections</h2><span class="canvas-subtitle">Explore the people and relationships that make your family.</span></div><div class="canvas-actions"><span class="live-indicator"><i></i> {{ searchTerm ? filteredMembers.length + " match(es)" : "Local session" }}</span><button class="canvas-tool" (click)="zoomOut()" aria-label="Zoom out">−</button><button class="zoom-value" (click)="resetZoom()">{{ zoom }}%</button><button class="canvas-tool" (click)="zoomIn()" aria-label="Zoom in">＋</button><button class="canvas-tool" aria-label="Fit to screen">⛶</button></div></div>
+      <div class="canvas-heading"><div><h2>Family connections</h2><span class="canvas-subtitle">Explore the people and relationships that make your family.</span></div><div class="canvas-actions"><span class="live-indicator"><i></i> {{ searchTerm ? filteredMembers.length + " match(es)" : saveStatus }}</span><button class="canvas-tool" (click)="zoomOut()" aria-label="Zoom out">−</button><button class="zoom-value" (click)="resetZoom()">{{ zoom }}%</button><button class="canvas-tool" (click)="zoomIn()" aria-label="Zoom in">＋</button><button class="canvas-tool" aria-label="Fit to screen">⛶</button></div></div>
 
       <div class="tree-layout">
         <section class="tree-canvas" aria-label="Interactive family tree diagram">
+          @if (isLoading) { <div class="storage-message">Loading your family tree…</div> }
+          @if (storageError) { <div class="storage-message storage-error" role="alert">{{ storageError }}</div> }
           <div class="canvas-grid"></div>
           <div class="generation-label gen-one">GRANDPARENTS <span>GEN 01</span></div>
           <div class="generation-label gen-two">PARENTS <span>GEN 02</span></div>
