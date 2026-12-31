@@ -104,7 +104,18 @@ export class WorkspaceComponent implements OnInit {
     const minLevel=Math.min(0,...levels.values()),rows=new Map<number,StoredFamilyMember[]>();
     for(const person of this.members){const level=levels.get(person.id)??0,row=rows.get(level)??[];row.push(person);rows.set(level,row);}
     const nodes:Array<StoredFamilyMember & {x:number;y:number}>=[];
-    for(const [level,people] of rows){people.sort((a,b)=>a.name.localeCompare(b.name));const rootIndex=people.findIndex(person=>person.id===root);if(rootIndex>=0){const [pov]=people.splice(rootIndex,1);people.splice(Math.floor(people.length/2),0,pov);}const width=people.length*220,canvas=Math.max(980,width+240),left=(canvas-width)/2;people.forEach((person,index)=>nodes.push({...person,x:left+index*220+110,y:120+(level-minLevel)*190}));}
+    for(const [level,people] of rows){
+      const byId=new Map(people.map(person=>[person.id,person])),parent=new Map(people.map(person=>[person.id,person.id]));
+      const find=(id:string):string=>{const p=parent.get(id)??id;if(p===id)return id;const rootId=find(p);parent.set(id,rootId);return rootId;};
+      for(const link of this.relationships.filter(item=>item.type==='partner'&&byId.has(item.fromPersonId)&&byId.has(item.toPersonId)))parent.set(find(link.toPersonId),find(link.fromPersonId));
+      const clusters=new Map<string,StoredFamilyMember[]>();
+      for(const person of people){const key=find(person.id),cluster=clusters.get(key)??[];cluster.push(person);clusters.set(key,cluster);}
+      const orderedClusters=[...clusters.values()].map(cluster=>cluster.sort((a,b)=>a.name.localeCompare(b.name))).sort((a,b)=>a[0].name.localeCompare(b[0].name));
+      const povCluster=orderedClusters.findIndex(cluster=>cluster.some(person=>person.id===root));
+      if(povCluster>=0){const [cluster]=orderedClusters.splice(povCluster,1);orderedClusters.splice(Math.floor(orderedClusters.length/2),0,cluster);}
+      const ordered=orderedClusters.flat(),width=ordered.length*220,canvas=Math.max(980,width+240),left=(canvas-width)/2;
+      ordered.forEach((person,index)=>nodes.push({...person,x:left+index*220+110,y:120+(level-minLevel)*190}));
+    }
     return nodes;
   }
   get treeConnectors(): Array<{path:string;type:RelationshipType}> {
