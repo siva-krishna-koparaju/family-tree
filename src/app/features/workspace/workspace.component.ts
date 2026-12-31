@@ -125,90 +125,21 @@ export class WorkspaceComponent implements OnInit {
     return Math.max(900, rightmostNode + 220);
   }
 
-  get treeNodes(): Array<StoredFamilyMember & { x: number; y: number }> {
-    const placed: Array<StoredFamilyMember & { x: number; y: number }> = [];
-    const positions = new Map<string, number>();
-    const parentLinks = this.relationships.filter((relationship) =>
-      relationship.type === 'parent-child' || relationship.type === 'adoptive-parent-child'
-    );
-
-    for (const generation of this.treeGenerations) {
-      const row = this.members.filter((member) => member.generation === generation);
-      const groups = new Map<string, StoredFamilyMember[]>();
-
-      for (const member of row) {
-        const parents = parentLinks
-          .filter((relationship) => relationship.toPersonId === member.id)
-          .map((relationship) => relationship.fromPersonId)
-          .sort();
-        const key = parents.length ? parents.join('|') : 'unlinked:' + member.id;
-        const group = groups.get(key) ?? [];
-        group.push(member);
-        groups.set(key, group);
-      }
-
-      const blocks = [...groups.entries()].map(([key, members]) => {
-        const parentIds = key.startsWith('unlinked:') ? [] : key.split('|');
-        const anchors = parentIds
-          .map((id) => positions.get(id))
-          .filter((position): position is number => position !== undefined);
-        const desiredCenter = anchors.length
-          ? anchors.reduce((sum, position) => sum + position, 0) / anchors.length
-          : Number.POSITIVE_INFINITY;
-        // Walk partner links within this sibling cluster so spouses stay adjacent.
-        // A visited set keeps people with multiple partners in one stable position.
-        const memberIds = new Set(members.map((member) => member.id));
-        const partnerIds = (personId: string): string[] => this.relationships
-          .filter((link) => link.type === 'partner' &&
-            (link.fromPersonId === personId || link.toPersonId === personId))
-          .map((link) => link.fromPersonId === personId ? link.toPersonId : link.fromPersonId)
-          .filter((id) => memberIds.has(id))
-          .sort((a, b) => {
-            const aName = members.find((member) => member.id === a)?.name ?? '';
-            const bName = members.find((member) => member.id === b)?.name ?? '';
-            return aName.localeCompare(bName);
-          });
-        const orderedMembers: StoredFamilyMember[] = [];
-        const visited = new Set<string>();
-        const seeds = [...members].sort((a, b) => a.name.localeCompare(b.name));
-        for (const seed of seeds) {
-          if (visited.has(seed.id)) continue;
-          const queue = [seed.id];
-          visited.add(seed.id);
-          while (queue.length) {
-            const currentId = queue.shift()!;
-            const current = members.find((member) => member.id === currentId);
-            if (current) orderedMembers.push(current);
-            for (const partnerId of partnerIds(currentId)) {
-              if (!visited.has(partnerId)) {
-                visited.add(partnerId);
-                queue.push(partnerId);
-              }
-            }
-          }
-        }
-        return { members: orderedMembers, desiredCenter, width: orderedMembers.length * 210 };
-      }).sort((a, b) => a.desiredCenter - b.desiredCenter);
-
-      let nextFreeCenter = 110;
-      for (const block of blocks) {
-        const halfWidth = block.width / 2;
-        const desiredStart = Number.isFinite(block.desiredCenter)
-          ? block.desiredCenter - halfWidth
-          : nextFreeCenter;
-        const start = Math.max(nextFreeCenter, desiredStart);
-        block.members.forEach((member, index) => {
-          const x = start + index * 210 + 105;
-          placed.push({ ...member, x, y: 75 + generation * 165 });
-          positions.set(member.id, x);
-        });
-        nextFreeCenter = start + block.width + 35;
-      }
-    }
-
-    return placed;
+  get treeNodes(): Array<StoredFamilyMember & {x:number;y:number}> {
+    const levels=new Map<string,number>(),root=this.selectedMemberId&&this.members.some(person=>person.id===this.selectedMemberId)?this.selectedMemberId:this.members[0]?.id;
+    const links=this.relationships.filter(link=>link.type==='parent-child'||link.type==='adoptive-parent-child');
+    if(root){levels.set(root,0);const queue=[root];while(queue.length){const id=queue.shift()!,level=levels.get(id)??0;
+      for(const link of links){let next:string|undefined,step=0;if(link.fromPersonId===id){next=link.toPersonId;step=1;}else if(link.toPersonId===id){next=link.fromPersonId;step=-1;}if(next&&!levels.has(next)){levels.set(next,level+step);queue.push(next);}}
+      for(const link of this.relationships.filter(item=>item.type==='partner')){const next=link.fromPersonId===id?link.toPersonId:link.toPersonId===id?link.fromPersonId:undefined;if(next&&!levels.has(next)){levels.set(next,level);queue.push(next);}}
+      const parentIds=links.filter(link=>link.toPersonId===id).map(link=>link.fromPersonId);for(const siblingLink of links.filter(link=>parentIds.includes(link.fromPersonId))){const next=siblingLink.toPersonId;if(next!==id&&!levels.has(next)){levels.set(next,level);queue.push(next);}}
+    }}
+    let disconnected=(Math.max(0,...levels.values()))+2;for(const person of this.members)if(!levels.has(person.id))levels.set(person.id,disconnected++);
+    const minLevel=Math.min(0,...levels.values()),rows=new Map<number,StoredFamilyMember[]>();
+    for(const person of this.members){const level=levels.get(person.id)??0,row=rows.get(level)??[];row.push(person);rows.set(level,row);}
+    const nodes:Array<StoredFamilyMember & {x:number;y:number}>=[];
+    for(const [level,people] of rows){people.sort((a,b)=>a.id===root?-1:b.id===root?1:a.name.localeCompare(b.name));const width=people.length*220,canvas=Math.max(980,width+240),left=(canvas-width)/2;people.forEach((person,index)=>nodes.push({...person,x:left+index*220+110,y:120+(level-minLevel)*190}));}
+    return nodes;
   }
-
   get treeConnectors(): Array<{ path: string; type: RelationshipType }> {
     const nodes = this.treeNodes;
     const positions = new Map(nodes.map((node) => [node.id, node]));
