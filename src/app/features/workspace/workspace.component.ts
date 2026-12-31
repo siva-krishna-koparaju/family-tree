@@ -18,6 +18,7 @@ export class WorkspaceComponent implements OnInit {
   searchTerm = '';
   isAddPersonOpen = false;
   isEditPersonOpen = false;
+  isDeletePersonOpen = false;
   editPersonName = '';
   editPersonRole = '';
   newPersonName = '';
@@ -312,6 +313,40 @@ export class WorkspaceComponent implements OnInit {
   closeEditPerson(): void {
     this.isEditPersonOpen = false;
     this.formError = '';
+  }
+
+  openDeletePerson(): void {
+    if (!this.selectedMember || this.members.length <= 1) return;
+    this.formError = '';
+    this.isDeletePersonOpen = true;
+  }
+
+  closeDeletePerson(): void {
+    this.isDeletePersonOpen = false;
+    this.formError = '';
+  }
+
+  async confirmDeletePerson(): Promise<void> {
+    const person = this.selectedMember;
+    if (!person || this.members.length <= 1) return;
+    this.saveStatus = 'Deleting…';
+    this.formError = '';
+    try {
+      await this.repository.deleteMember(person.id);
+      const index = this.members.findIndex((member) => member.id === person.id);
+      if (index >= 0) this.members.splice(index, 1);
+      this.relationships = this.relationships.filter((relationship) =>
+        relationship.fromPersonId !== person.id && relationship.toPersonId !== person.id
+      );
+      this.selectedMemberId = this.members[0]?.id ?? '';
+      this.searchTerm = '';
+      this.saveStatus = 'Saved on this device';
+      this.closeDeletePerson();
+    } catch {
+      this.formError = 'Could not delete this person. Check browser storage and try again.';
+      this.saveStatus = 'Delete failed';
+    }
+    this.changeDetector.markForCheck();
   }
 
   async savePersonDetails(): Promise<void> {
