@@ -38,3 +38,7 @@
 .form-error { margin: 8px 0; color: #bd4e4e; font-size: 10px; }
 .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 22px; }
 @media (max-width: 600px) { .person-modal { padding: 19px; }.added-person-node { width: 145px; } }
+
+.storage-message { position: absolute; z-index: 5; top: 50%; left: 50%; width: max-content; max-width: calc(100% - 36px); padding: 12px 16px; transform: translate(-50%, -50%); border: 1px solid #e5e8ef; border-radius: 8px; background: #fff; color: #687283; box-shadow: 0 5px 20px #27344d12; font-size: 11px; text-align: center; }
+.storage-error { border-color: #f0d4d4; color: #a64d4d; }
+.add-button:disabled { opacity: .55; cursor: not-allowed; }
