@@ -62,7 +62,12 @@ export class FamilyTreeRepository {
       .map(({ id, fromPersonId, toPersonId, type }) => ({ id, fromPersonId, toPersonId, type }));
   }
 
-  async addMember(member: StoredFamilyMember, relatedPersonId: string, type: RelationshipType): Promise<StoredRelationship> {
+  async addMember(
+    member: StoredFamilyMember,
+    relatedPersonId: string,
+    type: RelationshipType,
+    direction: 'related-is-parent' | 'related-is-child' = 'related-is-parent'
+  ): Promise<StoredRelationship> {
     const now = new Date().toISOString();
     const person: Person = {
       id: member.id, familyId: FAMILY_ID, givenName: member.name, displayName: member.name,
@@ -72,8 +77,8 @@ export class FamilyTreeRepository {
     const relationship: Relationship = {
       id: globalThis.crypto?.randomUUID?.() ?? 'relationship-' + Date.now(),
       familyId: FAMILY_ID,
-      fromPersonId: type === 'partner' ? member.id : relatedPersonId,
-      toPersonId: type === 'partner' ? relatedPersonId : member.id,
+      fromPersonId: type === 'partner' || direction === 'related-is-child' ? member.id : relatedPersonId,
+      toPersonId: type === 'partner' || direction === 'related-is-child' ? relatedPersonId : member.id,
       type, verification: 'unverified', sourceRecordIds: [], createdAt: now, updatedAt: now
     };
     await this.database.put('people', person);
