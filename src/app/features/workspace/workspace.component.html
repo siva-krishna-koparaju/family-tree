@@ -60,7 +60,7 @@
                 <path [attr.d]="path.path" [attr.stroke]="path.color" />
               }
               @for (junction of treeJunctions; track $index) {
-                <circle class="family-junction" [attr.cx]="junction.x" [attr.cy]="junction.y" [attr.stroke]="junction.color" r="6" /><circle class="family-junction-dot" [attr.cx]="junction.x" [attr.cy]="junction.y" [attr.fill]="junction.branchColor" r="2.7" />
+                <circle class="family-junction" [attr.cx]="junction.x" [attr.cy]="junction.y" [attr.stroke]="junction.color" r="8" /><circle class="family-junction-dot" [attr.cx]="junction.x" [attr.cy]="junction.y" [attr.fill]="junction.branchColor" r="3.5" />
               }
             </svg>
             @for (person of treeNodes; track person.id) {
