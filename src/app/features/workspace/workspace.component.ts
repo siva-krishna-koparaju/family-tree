@@ -15,6 +15,13 @@ export class WorkspaceComponent implements OnInit {
   relationships: StoredRelationship[] = [];
   selectedMemberId = 'p5';
   zoom = 100;
+  panX = 0;
+  panY = 0;
+  private panPointerId: number | null = null;
+  private panStartX = 0;
+  private panStartY = 0;
+  private panOriginX = 0;
+  private panOriginY = 0;
   searchTerm = '';
   isAddPersonOpen = false;
   isEditPersonOpen = false;
@@ -161,6 +168,51 @@ export class WorkspaceComponent implements OnInit {
       for(const child of children)paths.push({path:'M '+child.x+' '+childBusY+' L '+child.x+' '+child.y,type:'parent-child'});
     }
     return paths;
+  }
+
+  get treeJunctions(): Array<{x:number;y:number}> {
+    const positions=new Map(this.treeNodes.map(node=>[node.id,node]));
+    const links=this.relationships.filter(link=>link.type==='parent-child'||link.type==='adoptive-parent-child');
+    const groups=new Map<string,{parents:string[];children:string[]}>();
+    for(const link of links){
+      const parents=[...new Set(links.filter(item=>item.toPersonId===link.toPersonId).map(item=>item.fromPersonId))].sort();
+      const key=parents.join('|'),group=groups.get(key)??{parents,children:[]};
+      if(!group.children.includes(link.toPersonId))group.children.push(link.toPersonId);
+      groups.set(key,group);
+    }
+    const points:Array<{x:number;y:number}>=[];
+    for(const group of groups.values()){
+      const parents=group.parents.map(id=>positions.get(id)).filter((node):node is NonNullable<typeof node>=>!!node);
+      const children=group.children.map(id=>positions.get(id)).filter((node):node is NonNullable<typeof node>=>!!node);
+      if(!parents.length||!children.length)continue;
+      const bottom=Math.max(...parents.map(node=>node.y+58)),top=Math.min(...children.map(node=>node.y));
+      if(top<=bottom)continue;
+      points.push({x:(Math.min(...parents.map(node=>node.x))+Math.max(...parents.map(node=>node.x)))/2,y:bottom+Math.max(22,(top-bottom)*0.48)});
+    }
+    return points;
+  }
+
+  onCanvasPointerDown(event:PointerEvent):void {
+    if(event.button!==0 || (event.target as HTMLElement).closest('.dynamic-person-node'))return;
+    const canvas=event.currentTarget as HTMLElement;
+    this.panPointerId=event.pointerId;this.panStartX=event.clientX;this.panStartY=event.clientY;
+    this.panOriginX=this.panX;this.panOriginY=this.panY;canvas.setPointerCapture(event.pointerId);
+  }
+  onCanvasPointerMove(event:PointerEvent):void {
+    if(this.panPointerId!==event.pointerId)return;
+    this.panX=this.panOriginX+event.clientX-this.panStartX;
+    this.panY=this.panOriginY+event.clientY-this.panStartY;
+  }
+  onCanvasPointerUp(event:PointerEvent):void {
+    if(this.panPointerId!==event.pointerId)return;
+    this.panPointerId=null;
+    const canvas=event.currentTarget as HTMLElement;
+    if(canvas.hasPointerCapture(event.pointerId))canvas.releasePointerCapture(event.pointerId);
+  }
+  onCanvasWheel(event:WheelEvent):void {
+    if(!event.ctrlKey)return;
+    event.preventDefault();
+    this.zoom=Math.max(60,Math.min(150,this.zoom+(event.deltaY<0?5:-5)));
   }
 
   private ancestorDistances(personId:string):Map<string,number>{
@@ -448,5 +500,5 @@ export class WorkspaceComponent implements OnInit {
 
   zoomIn(): void { this.zoom = Math.min(150, this.zoom + 10); }
   zoomOut(): void { this.zoom = Math.max(60, this.zoom - 10); }
-  resetZoom(): void { this.zoom = 100; }
+  resetZoom(): void { this.zoom = 100; this.panX = 0; this.panY = 0; }
 }
