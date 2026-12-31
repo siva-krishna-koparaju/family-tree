@@ -21,6 +21,7 @@ export interface StoredRelationship {
   fromPersonId: string;
   toPersonId: string;
   type: RelationshipType;
+  verification: 'unverified' | 'verified';
 }
 const FAMILY_ID = 'rao-family';
 const TONES: StoredFamilyMember['tone'][] = ['lavender', 'peach', 'mint', 'blue'];
@@ -63,7 +64,7 @@ export class FamilyTreeRepository {
   async loadRelationships(): Promise<StoredRelationship[]> {
     const relationships = await this.database.getAll<Relationship>('relationships');
     return relationships.filter((relationship) => relationship.familyId === FAMILY_ID)
-      .map(({ id, fromPersonId, toPersonId, type }) => ({ id, fromPersonId, toPersonId, type }));
+      .map(({ id, fromPersonId, toPersonId, type, verification }) => ({ id, fromPersonId, toPersonId, type, verification }));
   }
 
   async addMember(
@@ -124,7 +125,7 @@ export class FamilyTreeRepository {
       await this.database.delete('people', person.id);
       throw error;
     }
-    return { id: relationship.id, fromPersonId: relationship.fromPersonId, toPersonId: relationship.toPersonId, type };
+    return { id: relationship.id, fromPersonId: relationship.fromPersonId, toPersonId: relationship.toPersonId, type, verification: relationship.verification };
   }
 
   async updateMemberDetails(memberId: string, name: string, role: string): Promise<StoredFamilyMember> {
@@ -166,7 +167,19 @@ export class FamilyTreeRepository {
     }
     const updated: Relationship = { ...current, type, updatedAt: new Date().toISOString() };
     await this.database.put('relationships', updated);
-    return { id: updated.id, fromPersonId: updated.fromPersonId, toPersonId: updated.toPersonId, type };
+    return { id: updated.id, fromPersonId: updated.fromPersonId, toPersonId: updated.toPersonId, type, verification: updated.verification };
+  }
+
+  async updateRelationshipVerification(relationshipId: string, verification: 'unverified' | 'verified'): Promise<StoredRelationship> {
+    const relationships = await this.database.getAll<Relationship>('relationships');
+    const current = relationships.find((item) => item.id === relationshipId && item.familyId === FAMILY_ID);
+    if (!current) throw new Error('The relationship could not be found.');
+    const updated: Relationship = { ...current, verification, updatedAt: new Date().toISOString() };
+    await this.database.put('relationships', updated);
+    return {
+      id: updated.id, fromPersonId: updated.fromPersonId, toPersonId: updated.toPersonId,
+      type: updated.type, verification: updated.verification
+    };
   }
 
   async deleteRelationship(relationshipId: string): Promise<void> {
