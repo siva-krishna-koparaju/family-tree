@@ -1,14 +1,6 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-
-interface FamilyMember {
-  id: string;
-  name: string;
-  role: string;
-  initials: string;
-  generation: number;
-  tone: 'lavender' | 'peach' | 'mint' | 'blue';
-}
+import { FamilyTreeRepository, StoredFamilyMember } from '../../core/storage/family-tree.repository';
 
 @Component({
   selector: 'app-workspace',
@@ -17,16 +9,8 @@ interface FamilyMember {
   styleUrl: './workspace.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class WorkspaceComponent {
-  readonly members: FamilyMember[] = [
-    { id: 'p1', name: 'Raghavendra Rao', role: 'Grandfather', initials: 'RR', generation: 0, tone: 'lavender' },
-    { id: 'p2', name: 'Lakshmi Devi', role: 'Grandmother', initials: 'LD', generation: 0, tone: 'peach' },
-    { id: 'p3', name: 'Srinivas Rao', role: 'Father', initials: 'SR', generation: 1, tone: 'mint' },
-    { id: 'p4', name: 'Anuradha Rao', role: 'Mother', initials: 'AR', generation: 1, tone: 'peach' },
-    { id: 'p5', name: 'Kiran Rao', role: 'You', initials: 'KR', generation: 2, tone: 'blue' },
-    { id: 'p6', name: 'Meera Rao', role: 'Sister', initials: 'MR', generation: 2, tone: 'lavender' }
-  ];
-
+export class WorkspaceComponent implements OnInit {
+  readonly members: StoredFamilyMember[] = [];
   selectedMemberId = 'p5';
   zoom = 100;
   searchTerm = '';
@@ -35,12 +19,37 @@ export class WorkspaceComponent {
   newPersonRole = '';
   newPersonGeneration = 2;
   formError = '';
+  isLoading = true;
+  storageError = '';
+  saveStatus = 'Loading local family data…';
 
-  get selectedMember(): FamilyMember | undefined {
+  constructor(
+    private readonly repository: FamilyTreeRepository,
+    private readonly changeDetector: ChangeDetectorRef
+  ) {}
+
+  async ngOnInit(): Promise<void> {
+    try {
+      const savedMembers = await this.repository.loadMembers();
+      this.members.splice(0, this.members.length, ...savedMembers);
+      if (!this.members.some((member) => member.id === this.selectedMemberId)) {
+        this.selectedMemberId = this.members[0]?.id ?? '';
+      }
+      this.saveStatus = 'Saved on this device';
+    } catch {
+      this.storageError = 'Local storage is unavailable. Your changes cannot be saved in this browser.';
+      this.saveStatus = 'Storage unavailable';
+    } finally {
+      this.isLoading = false;
+      this.changeDetector.markForCheck();
+    }
+  }
+
+  get selectedMember(): StoredFamilyMember | undefined {
     return this.members.find((member) => member.id === this.selectedMemberId);
   }
 
-  get filteredMembers(): FamilyMember[] {
+  get filteredMembers(): StoredFamilyMember[] {
     const query = this.searchTerm.trim().toLocaleLowerCase();
     return query ? this.members.filter((member) =>
       member.name.toLocaleLowerCase().includes(query) ||
@@ -72,27 +81,39 @@ export class WorkspaceComponent {
     this.formError = '';
   }
 
-  addPerson(): void {
+  async addPerson(): Promise<void> {
     const name = this.newPersonName.trim();
     const role = this.newPersonRole.trim();
     if (!name || !role) {
       this.formError = 'Enter a name and family role to continue.';
       return;
     }
-    const tones: FamilyMember['tone'][] = ['lavender', 'peach', 'mint', 'blue'];
+
+    const tones: StoredFamilyMember['tone'][] = ['lavender', 'peach', 'mint', 'blue'];
     const initials = name.split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toLocaleUpperCase();
-    const member: FamilyMember = {
+    const member: StoredFamilyMember = {
       id: globalThis.crypto?.randomUUID?.() ?? 'person-' + Date.now(),
       name,
       role,
       initials,
-      generation: this.newPersonGeneration,
+      generation: Number(this.newPersonGeneration),
       tone: tones[this.members.length % tones.length]
     };
-    this.members.push(member);
-    this.selectedMemberId = member.id;
-    this.searchTerm = '';
-    this.closeAddPerson();
+
+    this.saveStatus = 'Saving…';
+    this.formError = '';
+    try {
+      await this.repository.addMember(member);
+      this.members.push(member);
+      this.selectedMemberId = member.id;
+      this.searchTerm = '';
+      this.saveStatus = 'Saved on this device';
+      this.closeAddPerson();
+    } catch {
+      this.formError = 'Could not save this person. Check browser storage and try again.';
+      this.saveStatus = 'Save failed';
+    }
+    this.changeDetector.markForCheck();
   }
 
   zoomIn(): void { this.zoom = Math.min(150, this.zoom + 10); }
