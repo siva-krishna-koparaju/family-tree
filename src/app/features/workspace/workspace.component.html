@@ -59,7 +59,7 @@
                 <path [attr.d]="path.path" [class.partner-link]="path.type === 'partner'" />
               }
               @for (junction of treeJunctions; track $index) {
-                <circle class="family-junction" [attr.cx]="junction.x" [attr.cy]="junction.y" r="5" />
+                <circle class="family-junction" [attr.cx]="junction.x" [attr.cy]="junction.y" r="6" /><circle class="family-junction-dot" [attr.cx]="junction.x" [attr.cy]="junction.y" r="2.7" />
               }
             </svg>
             @for (person of treeNodes; track person.id) {
