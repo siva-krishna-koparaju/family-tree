@@ -95,7 +95,7 @@
                 @for (connection of selectedRelationships; track connection.member.id) {
                   <button type="button" class="related-person related-person-button" (click)="selectMember(connection.member.id)">
                     <span class="mini-avatar mint">{{ connection.member.initials }}</span>
-                    <span><strong>{{ connection.member.name }}</strong><small>{{ connection.label }}</small></span>
+                    <span><strong>{{ connection.member.name }}</strong><small>{{ connection.label }}</small></span><button type="button" class="relationship-edit-button" aria-label="Edit relationship" (click)="openEditRelationship(connection.id, connection.type); $event.stopPropagation()">Edit</button>
                   </button>
                 }
               } @else { <p class="empty-selection">No relationships recorded yet.</p> }
@@ -151,6 +151,23 @@
           @if (formError) { <p class="form-error" role="alert">{{ formError }}</p> }
           <div class="modal-actions"><button type="button" class="secondary-button" (click)="closeEditPerson()">Cancel</button><button type="submit" class="add-button">Save changes</button></div>
         </form>
+      </section>
+    </div>
+  }
+
+  @if (isEditRelationshipOpen) {
+    <div class="modal-backdrop" (click)="closeEditRelationship()">
+      <section class="person-modal" role="dialog" aria-modal="true" aria-labelledby="edit-relationship-title" (click)="$event.stopPropagation()">
+        <div class="modal-heading"><div><span class="eyebrow">UPDATE CONNECTION</span><h2 id="edit-relationship-title">Edit relationship</h2></div><button type="button" class="close-inspector" aria-label="Close dialog" (click)="closeEditRelationship()">×</button></div>
+        <p>Change how these two family members are connected. The existing parent-to-child direction is preserved.</p>
+        <label class="form-field">Relationship type<select name="editRelationshipType" [(ngModel)]="editRelationshipType">
+          <option value="parent-child">Parent / child</option>
+          <option value="partner">Spouse / partner</option>
+          <option value="adoptive-parent-child">Adoptive parent / child</option>
+          <option value="guardian-child">Guardian / child</option>
+        </select></label>
+        @if (formError) { <p class="form-error" role="alert">{{ formError }}</p> }
+        <div class="modal-actions"><button type="button" class="secondary-button" (click)="closeEditRelationship()">Cancel</button><button type="button" class="add-button" (click)="saveRelationshipType()">Save relationship</button></div>
       </section>
     </div>
   }
