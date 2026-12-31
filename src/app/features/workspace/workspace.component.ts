@@ -162,6 +162,7 @@ export class WorkspaceComponent implements OnInit {
     const paths:Array<{path:string;type:RelationshipType;color:string}>=[];
     this.familyConnectorGroups.forEach((group,index)=>{
       const color=palette[index%palette.length];
+      const branchColor=palette[(index+1)%palette.length];
       const parents=group.parents.map(id=>positions.get(id)).filter((node):node is NonNullable<typeof node>=>!!node);
       const children=group.children.map(id=>positions.get(id)).filter((node):node is NonNullable<typeof node>=>!!node);
       if(!parents.length||!children.length)return;
@@ -189,14 +190,17 @@ export class WorkspaceComponent implements OnInit {
       for(const parent of parents)paths.push({path:this.roundedOrthogonalPath([{x:cardCenter(parent),y:parentBottom},{x:cardCenter(parent),y:parentJoinY}]),type:'parent-child',color});
       paths.push({path:this.roundedOrthogonalPath([{x:left,y:parentJoinY},{x:right,y:parentJoinY}]),type:'parent-child',color});
       paths.push({path:this.roundedOrthogonalPath([{x:center,y:parentJoinY},{x:center,y:junctionY}]),type:'parent-child',color});
+      // The family junction is the visual hand-off: descendants continue in a
+      // fresh color so the incoming parent line is distinct from child branches.
       const busLeft=Math.min(center,...childXs),busRight=Math.max(center,...childXs);
-      if(busRight>busLeft)paths.push({path:this.roundedOrthogonalPath([{x:busLeft,y:junctionY},{x:busRight,y:junctionY}]),type:'parent-child',color});
-      for(const child of children)paths.push({path:this.roundedOrthogonalPath([{x:cardCenter(child),y:junctionY},{x:cardCenter(child),y:child.y}]),type:'parent-child',color});
+      if(busRight>busLeft)paths.push({path:this.roundedOrthogonalPath([{x:center,y:junctionY},{x:busLeft,y:junctionY}]),type:'parent-child',color:branchColor});
+      if(busRight>busLeft)paths.push({path:this.roundedOrthogonalPath([{x:busLeft,y:junctionY},{x:busRight,y:junctionY}]),type:'parent-child',color:branchColor});
+      for(const child of children)paths.push({path:this.roundedOrthogonalPath([{x:cardCenter(child),y:junctionY},{x:cardCenter(child),y:child.y}]),type:'parent-child',color:branchColor});
     });
     return paths;
   }
 
-  get treeJunctions(): Array<{x:number;y:number;color:string}> {
+  get treeJunctions(): Array<{x:number;y:number;color:string;branchColor:string}> {
     const positions=new Map(this.treeNodes.map(node=>[node.id,node]));
     const palette=['#7886d8','#d49a62','#62a995','#b47bb8','#5b9ac5','#c47d83','#8c9d59','#9a83c7'];
     const points:Array<{x:number;y:number;color:string}>=[];
@@ -207,7 +211,7 @@ export class WorkspaceComponent implements OnInit {
       if(parents.length<2||!children.length)return;
       const bottom=Math.max(...parents.map(node=>node.y+59)),top=Math.min(...children.map(node=>node.y));
       if(top<=bottom)return;
-      points.push({x:(Math.min(...parents.map(node=>node.x+88.5))+Math.max(...parents.map(node=>node.x+88.5)))/2,y:bottom+Math.max(38,(top-bottom)*0.48)+index*16,color:palette[index%palette.length]});
+      points.push({x:(Math.min(...parents.map(node=>node.x+88.5))+Math.max(...parents.map(node=>node.x+88.5)))/2,y:bottom+Math.max(38,(top-bottom)*0.48)+index*16,color:palette[index%palette.length],branchColor:palette[(index+1)%palette.length]});
     });
     return points;
   }
