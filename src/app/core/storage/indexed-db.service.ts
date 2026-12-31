@@ -82,6 +82,19 @@ export class IndexedDbService {
     });
   }
 
+  async restorePersonAndRelationships(person: unknown, relationships: unknown[]): Promise<void> {
+    const database = await this.open();
+    await new Promise<void>((resolve, reject) => {
+      const transaction = database.transaction(['people', 'relationships'], 'readwrite');
+      transaction.objectStore('people').put(person);
+      const store = transaction.objectStore('relationships');
+      for (const relationship of relationships) store.put(relationship);
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error ?? new Error('Unable to restore family member.'));
+      transaction.onabort = () => reject(transaction.error ?? new Error('Family member restoration was cancelled.'));
+    });
+  }
+
   private runRequest<T>(
     database: IDBDatabase,
     storeName: string,
