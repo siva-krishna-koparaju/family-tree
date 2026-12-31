@@ -115,8 +115,8 @@ export class WorkspaceComponent implements OnInit {
     for(const link of links.filter(item=>item.type==='partner')){
       const left=positions.get(link.fromPersonId)!,right=positions.get(link.toPersonId)!;
       if(Math.abs(left.y-right.y)>1)continue;
-      const x1=Math.min(left.x,right.x),x2=Math.max(left.x,right.x),y=left.y+29;
-      paths.push({path:'M '+x1+' '+y+' L '+x2+' '+y,type:'partner'});
+      const x1=Math.min(left.x,right.x)+89,x2=Math.max(left.x,right.x)-89,y=left.y+29;
+      if(x2>x1)paths.push({path:'M '+x1+' '+y+' L '+x2+' '+y,type:'partner'});
     }
     const parentLinks=links.filter(link=>link.type==='parent-child'||link.type==='adoptive-parent-child');
     const childGroups=new Map<string,{parents:string[];children:string[]}>();
@@ -137,12 +137,14 @@ export class WorkspaceComponent implements OnInit {
       const childBusY=parentBottom+Math.max(22,(childTop-parentBottom)*0.48);
       const childXs=children.map(node=>node.x),left=Math.min(...childXs),right=Math.max(...childXs);
       // Join the parents as one unit, then drop from the centre to the sibling bus.
+      let descentStart=parentBottom;
       if(parents.length>1){
-        const parentXs=parents.map(node=>node.x),pLeft=Math.min(...parentXs),pRight=Math.max(...parentXs);
-        paths.push({path:'M '+pLeft+' '+(parents[0].y+58)+' L '+pLeft+' '+(parents[0].y+86),type:'partner'});
-        paths.push({path:'M '+pLeft+' '+(parents[0].y+86)+' L '+pRight+' '+(parents[0].y+86),type:'partner'});
+        const parentXs=parents.map(node=>node.x),pLeft=Math.min(...parentXs),pRight=Math.max(...parentXs),coupleY=parentBottom+18;
+        for(const parent of parents)paths.push({path:'M '+parent.x+' '+parentBottom+' L '+parent.x+' '+coupleY,type:'partner'});
+        paths.push({path:'M '+pLeft+' '+coupleY+' L '+pRight+' '+coupleY,type:'partner'});
+        descentStart=coupleY;
       }
-      paths.push({path:'M '+coupleCenter+' '+parentBottom+' L '+coupleCenter+' '+childBusY,type:'parent-child'});
+      paths.push({path:'M '+coupleCenter+' '+descentStart+' L '+coupleCenter+' '+childBusY,type:'parent-child'});
       if(children.length>1)paths.push({path:'M '+left+' '+childBusY+' L '+right+' '+childBusY,type:'parent-child'});
       for(const child of children)paths.push({path:'M '+child.x+' '+childBusY+' L '+child.x+' '+child.y,type:'parent-child'});
     }
@@ -200,8 +202,8 @@ export class WorkspaceComponent implements OnInit {
     }
     if(a===1&&b===2)return this.gendered('auntuncle',targetGender);
     if(a===2&&b===1)return this.gendered('nieceNephew',targetGender);
-    if(a===1&&b>2)return 'Great-'.repeat(b-2)+this.gendered('auntuncle',targetGender).toLocaleLowerCase();
-    if(a>2&&b===1)return 'Great-'.repeat(a-2)+this.gendered('nieceNephew',targetGender).toLocaleLowerCase();
+    if(a===1&&b>2)return 'Great-'.repeat(b-2)+this.gendered('nieceNephew',targetGender).toLocaleLowerCase();
+    if(a>2&&b===1)return 'Great-'.repeat(a-2)+this.gendered('auntuncle',targetGender).toLocaleLowerCase();
     const degree=Math.min(a,b)-1,removal=Math.abs(a-b);
     const ordinal=['','first','second','third','fourth','fifth','sixth','seventh','eighth','ninth','tenth'][degree]??(degree+'th');
     return ordinal+' cousin'+(removal?' '+removal+' time'+(removal===1?'':'s')+' removed':'');
