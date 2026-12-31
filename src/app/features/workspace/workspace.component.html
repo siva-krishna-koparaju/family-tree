@@ -155,14 +155,16 @@
     </div>
   }
 
-  @if (isDeletePersonOpen && selectedMember; as person) {
-    <div class="modal-backdrop" (click)="closeDeletePerson()">
-      <section class="person-modal" role="dialog" aria-modal="true" aria-labelledby="delete-person-title" (click)="$event.stopPropagation()">
-        <div class="modal-heading"><div><span class="eyebrow">REMOVE FAMILY RECORD</span><h2 id="delete-person-title">Delete {{ person.name }}?</h2></div><button type="button" class="close-inspector" aria-label="Close dialog" (click)="closeDeletePerson()">×</button></div>
-        <p>This permanently removes this person and all relationships connected to them from this device. Other family members will remain.</p>
-        @if (formError) { <p class="form-error" role="alert">{{ formError }}</p> }
-        <div class="modal-actions"><button type="button" class="secondary-button" (click)="closeDeletePerson()">Cancel</button><button type="button" class="add-button" (click)="confirmDeletePerson()">Delete person</button></div>
-      </section>
-    </div>
+  @if (isDeletePersonOpen) {
+    @if (selectedMember; as person) {
+      <div class="modal-backdrop" (click)="closeDeletePerson()">
+        <section class="person-modal" role="dialog" aria-modal="true" aria-labelledby="delete-person-title" (click)="$event.stopPropagation()">
+          <div class="modal-heading"><div><span class="eyebrow">REMOVE FAMILY RECORD</span><h2 id="delete-person-title">Delete {{ person.name }}?</h2></div><button type="button" class="close-inspector" aria-label="Close dialog" (click)="closeDeletePerson()">×</button></div>
+          <p>This permanently removes this person and all relationships connected to them from this device. Other family members will remain.</p>
+          @if (formError) { <p class="form-error" role="alert">{{ formError }}</p> }
+          <div class="modal-actions"><button type="button" class="secondary-button" (click)="closeDeletePerson()">Cancel</button><button type="button" class="add-button" (click)="confirmDeletePerson()">Delete person</button></div>
+        </section>
+      </div>
+    }
   }
 </div>
