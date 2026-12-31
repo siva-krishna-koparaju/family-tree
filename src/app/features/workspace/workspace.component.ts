@@ -24,6 +24,7 @@ export class WorkspaceComponent implements OnInit {
   private panOriginY = 0;
   searchTerm = '';
   isDetailsPanelOpen = true;
+  isSidebarOpen = true;
   isAddPersonOpen = false;
   isEditPersonOpen = false;
   isDeletePersonOpen = false;
@@ -349,6 +350,11 @@ export class WorkspaceComponent implements OnInit {
   searchMembers(): void {
     const firstMatch = this.filteredMembers[0];
     if (firstMatch) this.selectedMemberId = firstMatch.id;
+  }
+
+  toggleSidebar(): void {
+    this.isSidebarOpen = !this.isSidebarOpen;
+    this.changeDetectorRef.markForCheck();
   }
 
   toggleDetailsPanel(): void {
