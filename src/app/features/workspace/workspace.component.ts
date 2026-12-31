@@ -175,7 +175,8 @@ export class WorkspaceComponent implements OnInit {
         const parentX=parentXs[0];
         const childBusY=parentBottom+Math.max(24,(childTop-parentBottom)*0.48);
         const busLeft=Math.min(parentX,...childXs),busRight=Math.max(parentX,...childXs);
-        if(busRight>busLeft)paths.push({path:this.roundedOrthogonalPath([{x:parentX,y:parentBottom},{x:parentX,y:childBusY},{x:busRight,y:childBusY}]),type:'parent-child',color});
+        paths.push({path:this.roundedOrthogonalPath([{x:parentX,y:parentBottom},{x:parentX,y:childBusY}]),type:'parent-child',color});
+        if(busRight>busLeft)paths.push({path:this.roundedOrthogonalPath([{x:busLeft,y:childBusY},{x:busRight,y:childBusY}]),type:'parent-child',color});
         for(const child of children)paths.push({path:this.roundedOrthogonalPath([{x:cardCenter(child),y:childBusY},{x:cardCenter(child),y:child.y}]),type:'parent-child',color});
         return;
       }
