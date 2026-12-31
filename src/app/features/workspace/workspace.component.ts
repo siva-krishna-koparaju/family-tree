@@ -135,25 +135,23 @@ export class WorkspaceComponent implements OnInit {
       }
 
       const ordered: StoredFamilyMember[] = [];
-      const groups = [...siblingGroups.entries()].sort((a, b) =>
-        parentAnchor(a[1][0]) - parentAnchor(b[1][0]));
-      for (const [, group] of groups) {
-        const remaining = new Map(group.map((member) => [member.id, member]));
-        while (remaining.size) {
-          const member = remaining.values().next().value as StoredFamilyMember;
-          remaining.delete(member.id);
-          ordered.push(member);
-          const partnerLink = this.relationships.find((relationship) =>
-            relationship.type === 'partner' &&
-            (relationship.fromPersonId === member.id || relationship.toPersonId === member.id));
-          if (partnerLink) {
-            const partnerId = partnerLink.fromPersonId === member.id
-              ? partnerLink.toPersonId : partnerLink.fromPersonId;
-            const partner = remaining.get(partnerId);
-            if (partner) {
-              ordered.push(partner);
-              remaining.delete(partnerId);
-            }
+      const remaining = new Map([...row]
+        .sort((a, b) => parentAnchor(a) - parentAnchor(b))
+        .map((member) => [member.id, member]));
+      while (remaining.size) {
+        const member = remaining.values().next().value as StoredFamilyMember;
+        remaining.delete(member.id);
+        ordered.push(member);
+        const partnerLink = this.relationships.find((relationship) =>
+          relationship.type === 'partner' &&
+          (relationship.fromPersonId === member.id || relationship.toPersonId === member.id));
+        if (partnerLink) {
+          const partnerId = partnerLink.fromPersonId === member.id
+            ? partnerLink.toPersonId : partnerLink.fromPersonId;
+          const partner = remaining.get(partnerId);
+          if (partner) {
+            ordered.push(partner);
+            remaining.delete(partnerId);
           }
         }
       }
