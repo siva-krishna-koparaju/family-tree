@@ -34,7 +34,9 @@ export class WorkspaceComponent implements OnInit {
   lastDeletedSnapshot: DeletedFamilyMemberSnapshot | null = null;
   editPersonName = '';
   newPersonName = '';
-  newParentType: 'mother' | 'father' | 'spouse' | 'none' = 'none';
+  newMotherId = '';
+  newFatherId = '';
+  newSpouseId = '';
   formError = '';
   isLoading = true;
   storageError = '';
@@ -322,7 +324,9 @@ export class WorkspaceComponent implements OnInit {
   openAddPerson(): void {
     this.formError = '';
     this.newPersonName = '';
-    this.newParentType = 'none';
+    this.newMotherId = '';
+    this.newFatherId = '';
+    this.newSpouseId = '';
     this.isAddPersonOpen = true;
   }
 
@@ -489,17 +493,17 @@ export class WorkspaceComponent implements OnInit {
   }
 
   async addPerson(): Promise<void> {
-    const name=this.newPersonName.trim();if(!name){this.formError='Enter a name.';return;}
+    const name=this.newPersonName.trim();
+    if(!name){this.formError='Enter a name.';return;}
+    if(this.newMotherId && this.newMotherId===this.newFatherId){this.formError='Choose different people for mother and father.';return;}
     const tones:StoredFamilyMember['tone'][]=['lavender','peach','mint','blue'];
-    const gender=this.newParentType==='mother'?'female':this.newParentType==='father'?'male':'unknown';
-    const member:StoredFamilyMember={id:globalThis.crypto?.randomUUID?.()??'person-'+Date.now(),name,gender,initials:name.split(/\s+/).slice(0,2).map(part=>part[0]).join('').toLocaleUpperCase(),tone:tones[this.members.length%tones.length]};
-    const povId=this.selectedMemberId;
-    const relationshipType:RelationshipType=this.newParentType==='spouse'?'partner':'parent-child';
-    const relatedId=this.newParentType==='none'?'':povId;
-    const direction=this.newParentType==='mother'||this.newParentType==='father'?'related-is-parent':'related-is-child';
+    const member:StoredFamilyMember={id:globalThis.crypto?.randomUUID?.()??'person-'+Date.now(),name,gender:'unknown',initials:name.split(/\s+/).slice(0,2).map(part=>part[0]).join('').toLocaleUpperCase(),tone:tones[this.members.length%tones.length]};
     this.saveStatus='Saving…';this.formError='';
-    try{const relationship=await this.repository.addMember(member,relatedId,relationshipType,direction,gender);this.members.push(member);if(relationship)this.relationships.push(relationship);this.selectedMemberId=povId;this.searchTerm='';this.saveStatus='Saved on this device';this.closeAddPerson();}
-    catch(error){this.formError=error instanceof Error?error.message:'Could not save this person.';this.saveStatus='Save failed';}
+    try{
+      const relationships=await this.repository.addMember(member,{motherId:this.newMotherId||undefined,fatherId:this.newFatherId||undefined,spouseId:this.newSpouseId||undefined});
+      this.members.push(member);this.relationships.push(...relationships);
+      this.selectedMemberId=member.id;this.searchTerm='';this.saveStatus='Saved on this device';this.closeAddPerson();
+    }catch(error){this.formError=error instanceof Error?error.message:'Could not save this person.';this.saveStatus='Save failed';}
     this.changeDetector.markForCheck();
   }
 
