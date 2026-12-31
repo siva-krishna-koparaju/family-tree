@@ -83,7 +83,7 @@
             </div>
             @for (person of members.slice(6); track person.id; let index = $index) {
               <div class="person-node added-person-node" [class.selected]="selectedMemberId === person.id" [style.left]="(5 + (index % 2) * 49) + '%'" [style.top]="(470 + Math.floor(index / 2) * 76) + 'px'" (click)="selectMember(person.id)" tabindex="0" role="button">
-                <span class="node-avatar" [class]="person.tone">{{ person.initials }}</span><span class="node-copy"><strong>{{ person.name }}</strong><small>{{ person.role }}</small></span>
+                <span class="node-avatar" [class.lavender]="person.tone === 'lavender'" [class.peach]="person.tone === 'peach'" [class.mint]="person.tone === 'mint'" [class.blue]="person.tone === 'blue'">{{ person.initials }}</span><span class="node-copy"><strong>{{ person.name }}</strong><small>{{ person.role }}</small></span>
               </div>
             }
           </div>
