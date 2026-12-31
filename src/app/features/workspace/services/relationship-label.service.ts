@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { StoredFamilyMember, StoredRelationship } from '../../../core/storage/family-tree.repository';
 type Gender = StoredFamilyMember['gender'];
 @Injectable({ providedIn: 'root' })
-export class RelationshipLabelService {
+export class RelationshipLabelService {\n  private cachedKey = '';\n  private cachedLabels = new Map<string, string>();
   private parents(id: string, links: StoredRelationship[]) { return links.filter(r => ['parent-child','adoptive-parent-child'].includes(r.type) && r.toPersonId === id); }
   private partners(id: string, links: StoredRelationship[]) { return links.filter(r => r.type === 'partner' && (r.fromPersonId === id || r.toPersonId === id)).map(r => r.fromPersonId === id ? r.toPersonId : r.fromPersonId); }
   private gender(g: Gender, neutral: string, male: string, female: string) { return g === 'male' ? male : g === 'female' ? female : neutral; }
@@ -33,7 +33,7 @@ export class RelationshipLabelService {
     const degree=Math.min(a,b)-1, removed=Math.abs(a-b), ordinal=['','first','second','third','fourth','fifth','sixth','seventh','eighth','ninth','tenth'][degree]??degree+'th';
     return ordinal+' cousin'+(removed?' '+removed+(removed===1?' time':' times')+' removed':'');
   }
-  relationshipToPov(memberId: string, povId: string, people: StoredFamilyMember[], links: StoredRelationship[]): string {
+  private resolve(memberId: string, povId: string, people: StoredFamilyMember[], links: StoredRelationship[]): string {
     if(memberId===povId)return 'Point of view';
     const person=people.find(p=>p.id===memberId), direct=links.find(r=>(r.fromPersonId===povId&&r.toPersonId===memberId)||(r.toPersonId===povId&&r.fromPersonId===memberId));
     if(direct?.type==='partner')return 'Spouse / partner';
