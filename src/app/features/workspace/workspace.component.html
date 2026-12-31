@@ -127,6 +127,12 @@
             <option value="adoptive-parent-child">Adoptive parent / child</option>
             <option value="guardian-child">Guardian / child</option>
           </select></label>
+          @if (newRelationshipType !== 'partner') {
+            <label class="form-field">The connected person is<select name="relationshipDirection" [(ngModel)]="newRelationshipDirection">
+              <option value="related-is-parent">The parent / guardian</option>
+              <option value="related-is-child">The child</option>
+            </select></label>
+          }
           @if (formError) { <p class="form-error" role="alert">{{ formError }}</p> }
           <div class="modal-actions"><button type="button" class="secondary-button" (click)="closeAddPerson()">Cancel</button><button type="submit" class="add-button">Add to tree</button></div>
         </form>
