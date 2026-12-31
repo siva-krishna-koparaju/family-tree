@@ -212,6 +212,7 @@ export class WorkspaceComponent implements OnInit {
   relationshipToPov(memberId:string):string{
     if(memberId===this.selectedMemberId)return 'Point of view';
     const direct=this.relationships.find(link=>(link.fromPersonId===this.selectedMemberId&&link.toPersonId===memberId)||(link.toPersonId===this.selectedMemberId&&link.fromPersonId===memberId));
+    const member=this.members.find(person=>person.id===memberId);
     if(direct?.type==='partner')return 'Spouse / partner';
     if(direct?.type==='guardian-child')return direct.fromPersonId===this.selectedMemberId?'Ward':'Guardian';
     if(direct?.type==='adoptive-parent-child')return direct.fromPersonId===memberId?'Adoptive parent':'Adoptive child';
