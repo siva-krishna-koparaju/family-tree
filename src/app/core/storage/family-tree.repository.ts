@@ -41,8 +41,11 @@ export class FamilyTreeRepository {
     if (familyPeople.length === 0) {
       const seed = this.createInitialPeople();
       for (const person of seed) await this.database.put('people', person);
-      await this.seedRelationships();
       familyPeople = seed;
+    }
+    const savedRelationships = await this.database.getAll<Relationship>('relationships');
+    if (!savedRelationships.some((relationship) => relationship.familyId === FAMILY_ID)) {
+      await this.seedRelationships();
     }
     return familyPeople.map((person, index) => this.toMember(person, index));
   }
