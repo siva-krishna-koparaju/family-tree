@@ -92,6 +92,11 @@ export class WorkspaceComponent implements OnInit {
     ) : this.members;
   }
 
+  isMemberFiltered(memberId: string): boolean {
+    return this.filteredMembers.some((member) => member.id === memberId);
+  }
+
+
   get generationCount(): number {
     return new Set(this.members.map((member) => member.generation)).size;
   }
