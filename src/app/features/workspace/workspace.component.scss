@@ -33,8 +33,11 @@
 .modal-heading { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 22px; }
 .modal-heading h2 { margin: 6px 0 0; color: var(--ink); font: 700 20px Manrope, sans-serif; }
 .form-field { display: grid; gap: 7px; margin: 14px 0; color: #697383; font-size: 10px; font-weight: 700; }
-.form-field input, .form-field select { width: 100%; min-height: 39px; padding: 0 11px; border: 1px solid #e3e7ee; border-radius: 6px; outline: none; background: #fff; color: var(--ink); font: 400 12px 'DM Sans', sans-serif; }
-.form-field input:focus, .form-field select:focus { border-color: #858de5; box-shadow: 0 0 0 3px #737de01b; }
+ .form-field input, .form-field select, .form-field textarea { width: 100%; min-height: 39px; padding: 0 11px; border: 1px solid #e3e7ee; border-radius: 6px; outline: none; background: #fff; color: var(--ink); font: 400 12px 'DM Sans', sans-serif; }
+ .form-field input:focus, .form-field select:focus, .form-field textarea:focus { border-color: #858de5; box-shadow: 0 0 0 3px #737de01b; }
+.form-field textarea { padding: 10px 11px; resize: vertical; line-height: 1.5; }
+.source-note-help { margin: -5px 0 10px; color: #929aa6; font-size: 9px; line-height: 1.5; }
+.relationship-source-note { display: block; margin-top: 4px; color: #7d8795; font-size: 8px; line-height: 1.4; }
 .form-error { margin: 8px 0; color: #bd4e4e; font-size: 10px; }
 .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 22px; }
 @media (max-width: 600px) { .person-modal { padding: 19px; }.added-person-node { width: 145px; } }
