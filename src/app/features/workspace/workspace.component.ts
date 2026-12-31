@@ -203,7 +203,7 @@ export class WorkspaceComponent implements OnInit {
   get treeJunctions(): Array<{x:number;y:number;color:string;branchColor:string}> {
     const positions=new Map(this.treeNodes.map(node=>[node.id,node]));
     const palette=['#7886d8','#d49a62','#62a995','#b47bb8','#5b9ac5','#c47d83','#8c9d59','#9a83c7'];
-    const points:Array<{x:number;y:number;color:string}>=[];
+    const points:Array<{x:number;y:number;color:string;branchColor:string}>=[];
     this.familyConnectorGroups.forEach((group,index)=>{
       if(group.parents.length<2)return;
       const parents=group.parents.map(id=>positions.get(id)).filter((node):node is NonNullable<typeof node>=>!!node);
