@@ -205,12 +205,12 @@ export class FamilyTreeRepository {
 
   private createInitialPeople(): Person[] {
     const names = [
-      ['p1', 'Raghavendra Rao', 'Grandfather', 0], ['p2', 'Lakshmi Devi', 'Grandmother', 0],
-      ['p3', 'Srinivas Rao', 'Father', 1], ['p4', 'Anuradha Rao', 'Mother', 1],
-      ['p5', 'Kiran Rao', 'You', 2], ['p6', 'Meera Rao', 'Sister', 2]
+      ['p1', 'Raghavendra Rao'], ['p2', 'Lakshmi Devi'],
+      ['p3', 'Srinivas Rao'], ['p4', 'Anuradha Rao'],
+      ['p5', 'Kiran Rao'], ['p6', 'Meera Rao']
     ] as const;
     const now = new Date().toISOString();
-    return names.map(([id, name, role, generation]): Person => ({
+    return names.map(([id, name]): Person => ({
       id, familyId: FAMILY_ID, givenName: name, displayName: name,
       gender: 'unknown', createdAt: now, updatedAt: now
     }));
