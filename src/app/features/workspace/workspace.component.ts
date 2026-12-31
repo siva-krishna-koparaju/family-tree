@@ -153,21 +153,9 @@ export class WorkspaceComponent implements OnInit {
       if(!group.children.includes(link.toPersonId))group.children.push(link.toPersonId);
       groups.set(key,group);
     }
-    // Merge parent groups that share at least one parent. In a multiple-partner
-    // family, overlapping parent pairs belong to one family network and should
-    // share a single junction rather than creating a junction for every pair.
-    const merged:Array<{parents:Set<string>;children:Set<string>}>= [];
-    for(const group of groups.values()){
-      const parents=new Set(group.parents),children=new Set(group.children);
-      const overlaps=merged.filter(existing=>[...parents].some(id=>existing.parents.has(id)));
-      for(const existing of overlaps){
-        for(const id of existing.parents)parents.add(id);
-        for(const id of existing.children)children.add(id);
-        merged.splice(merged.indexOf(existing),1);
-      }
-      merged.push({parents,children});
-    }
-    return merged.map(group=>({parents:[...group.parents],children:[...group.children]}));
+    // Keep each exact parent set separate. A shared parent with different partners
+    // must have a separate junction and only the children of that parent set.
+    return [...groups.values()];
   }
 
   get treeConnectors(): Array<{path:string;type:RelationshipType;color:string}> {
