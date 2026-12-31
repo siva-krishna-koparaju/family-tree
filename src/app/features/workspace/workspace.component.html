@@ -40,7 +40,7 @@
 
       <div class="stats-row">
         <div class="stat-card"><span class="stat-icon purple">♙</span><span><strong>{{ members.length.toString().padStart(2, "0") }}</strong><small>Family members</small></span></div>
-        <div class="stat-card"><span class="stat-icon green">⌘</span><span><strong>{{ members.length.toString().padStart(2, "0") }}</strong><small>People in tree</small></span></div>
+        <div class="stat-card"><span class="stat-icon green">⌘</span><span><strong>{{ selectedMember?.name || '—' }}</strong><small>Point of view</small></span></div>
         <div class="stat-card"><span class="stat-icon orange">♡</span><span><strong>{{ relationships.length }}</strong><small>Connections</small></span></div>
         <div class="stat-card privacy-stat"><span class="privacy-icon">✳</span><span><strong>Private by design</strong><small>Saved locally on your device</small></span></div>
       </div>
