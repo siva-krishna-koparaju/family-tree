@@ -37,7 +37,8 @@ export class WorkspaceComponent implements OnInit {
   relationshipPendingDeletion: { id: string; name: string; type: RelationshipType } | null = null;
   lastDeletedSnapshot: DeletedFamilyMemberSnapshot | null = null;
   editPersonName = '';
-  newPersonName = '';\n  newPersonGender: 'female' | 'male' | 'other' | 'unknown' = 'unknown';
+  newPersonName = '';
+  newPersonGender: 'female' | 'male' | 'other' | 'unknown' = 'unknown';
   newMotherId = '';
   newFatherId = '';
   newSpouseIds: string[] = [];
@@ -168,7 +169,8 @@ export class WorkspaceComponent implements OnInit {
 
   openAddPerson(): void {
     this.formError = '';
-    this.newPersonName = '';\n    this.newPersonGender = 'unknown';
+    this.newPersonName = '';
+    this.newPersonGender = 'unknown';
     this.newMotherId = '';
     this.newFatherId = '';
     this.newSpouseIds = [];
