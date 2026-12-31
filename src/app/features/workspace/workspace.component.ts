@@ -23,6 +23,7 @@ export class WorkspaceComponent implements OnInit {
   private panOriginX = 0;
   private panOriginY = 0;
   searchTerm = '';
+  isDetailsPanelOpen = true;
   isAddPersonOpen = false;
   isEditPersonOpen = false;
   isDeletePersonOpen = false;
@@ -331,6 +332,11 @@ export class WorkspaceComponent implements OnInit {
   searchMembers(): void {
     const firstMatch = this.filteredMembers[0];
     if (firstMatch) this.selectedMemberId = firstMatch.id;
+  }
+
+  toggleDetailsPanel(): void {
+    this.isDetailsPanelOpen = !this.isDetailsPanelOpen;
+    this.changeDetector.markForCheck();
   }
 
   openAddPerson(): void {
