@@ -94,74 +94,66 @@ export class WorkspaceComponent implements OnInit {
   }
 
   get treeWidth(): number {
-    const widestGeneration = Math.max(1, ...this.treeGenerations.map((generation) =>
-      this.members.filter((member) => member.generation === generation).length));
-    return Math.max(900, widestGeneration * 210 + 160);
+    const rightmostNode = Math.max(0, ...this.treeNodes.map((node) => node.x));
+    return Math.max(900, rightmostNode + 220);
   }
 
   get treeNodes(): Array<StoredFamilyMember & { x: number; y: number }> {
     const placed: Array<StoredFamilyMember & { x: number; y: number }> = [];
-    const previousPositions = new Map<string, number>();
+    const positions = new Map<string, number>();
+    const parentLinks = this.relationships.filter((relationship) =>
+      relationship.type === 'parent-child' || relationship.type === 'adoptive-parent-child'
+    );
 
     for (const generation of this.treeGenerations) {
       const row = this.members.filter((member) => member.generation === generation);
-      const parentKey = (member: StoredFamilyMember): string => {
-        const parentIds = this.relationships
-          .filter((relationship) =>
-            (relationship.type === 'parent-child' || relationship.type === 'adoptive-parent-child') &&
-            relationship.toPersonId === member.id)
+      const groups = new Map<string, StoredFamilyMember[]>();
+
+      for (const member of row) {
+        const parents = parentLinks
+          .filter((relationship) => relationship.toPersonId === member.id)
           .map((relationship) => relationship.fromPersonId)
           .sort();
-        return parentIds.length ? parentIds.join('|') : 'unlinked:' + member.id;
-      };
-      const parentAnchor = (member: StoredFamilyMember): number => {
-        const parentPositions = this.relationships
-          .filter((relationship) =>
-            (relationship.type === 'parent-child' || relationship.type === 'adoptive-parent-child') &&
-            relationship.toPersonId === member.id &&
-            previousPositions.has(relationship.fromPersonId))
-          .map((relationship) => previousPositions.get(relationship.fromPersonId)!);
-        return parentPositions.length
-          ? parentPositions.reduce((sum, position) => sum + position, 0) / parentPositions.length
-          : Number.POSITIVE_INFINITY;
-      };
-
-      const siblingGroups = new Map<string, StoredFamilyMember[]>();
-      for (const member of row) {
-        const key = parentKey(member);
-        const group = siblingGroups.get(key) ?? [];
+        const key = parents.length ? parents.join('|') : 'unlinked:' + member.id;
+        const group = groups.get(key) ?? [];
         group.push(member);
-        siblingGroups.set(key, group);
+        groups.set(key, group);
       }
 
-      const ordered: StoredFamilyMember[] = [];
-      const remaining = new Map([...row]
-        .sort((a, b) => parentAnchor(a) - parentAnchor(b))
-        .map((member) => [member.id, member]));
-      while (remaining.size) {
-        const member = remaining.values().next().value as StoredFamilyMember;
-        remaining.delete(member.id);
-        ordered.push(member);
-        const partnerLink = this.relationships.find((relationship) =>
-          relationship.type === 'partner' &&
-          (relationship.fromPersonId === member.id || relationship.toPersonId === member.id));
-        if (partnerLink) {
-          const partnerId = partnerLink.fromPersonId === member.id
-            ? partnerLink.toPersonId : partnerLink.fromPersonId;
-          const partner = remaining.get(partnerId);
-          if (partner) {
-            ordered.push(partner);
-            remaining.delete(partnerId);
-          }
-        }
-      }
+      const blocks = [...groups.entries()].map(([key, members]) => {
+        const parentIds = key.startsWith('unlinked:') ? [] : key.split('|');
+        const anchors = parentIds
+          .map((id) => positions.get(id))
+          .filter((position): position is number => position !== undefined);
+        const desiredCenter = anchors.length
+          ? anchors.reduce((sum, position) => sum + position, 0) / anchors.length
+          : Number.POSITIVE_INFINITY;
+        const orderedMembers = [...members].sort((a, b) => {
+          const aPartner = this.relationships.some((link) => link.type === 'partner' &&
+            (link.fromPersonId === a.id || link.toPersonId === a.id));
+          const bPartner = this.relationships.some((link) => link.type === 'partner' &&
+            (link.fromPersonId === b.id || link.toPersonId === b.id));
+          return Number(bPartner) - Number(aPartner) || a.name.localeCompare(b.name);
+        });
+        return { members: orderedMembers, desiredCenter, width: orderedMembers.length * 210 };
+      }).sort((a, b) => a.desiredCenter - b.desiredCenter);
 
-      ordered.forEach((member, index) => {
-        const x = 110 + index * 210;
-        placed.push({ ...member, x, y: 75 + generation * 165 });
-        previousPositions.set(member.id, x);
-      });
+      let nextFreeCenter = 110;
+      for (const block of blocks) {
+        const halfWidth = block.width / 2;
+        const desiredStart = Number.isFinite(block.desiredCenter)
+          ? block.desiredCenter - halfWidth
+          : nextFreeCenter;
+        const start = Math.max(nextFreeCenter, desiredStart);
+        block.members.forEach((member, index) => {
+          const x = start + index * 210 + 105;
+          placed.push({ ...member, x, y: 75 + generation * 165 });
+          positions.set(member.id, x);
+        });
+        nextFreeCenter = start + block.width + 35;
+      }
     }
+
     return placed;
   }
 
