@@ -183,24 +183,83 @@ export class WorkspaceComponent implements OnInit {
   }
 
   get treeConnectors(): Array<{ path: string; type: RelationshipType }> {
-    const positions = new Map(this.treeNodes.map((node) => [node.id, node]));
-    return this.relationships.flatMap((relationship) => {
+    const nodes = this.treeNodes;
+    const positions = new Map(nodes.map((node) => [node.id, node]));
+    const connectors: Array<{ path: string; type: RelationshipType }> = [];
+    const parentLinks = this.relationships.filter((relationship) =>
+      relationship.type === 'parent-child' || relationship.type === 'adoptive-parent-child'
+    );
+    const childIds = [...new Set(parentLinks.map((link) => link.toPersonId))];
+    const familyGroups = new Map<string, { parentIds: string[]; childIds: string[]; type: RelationshipType }>();
+
+    for (const childId of childIds) {
+      const links = parentLinks.filter((link) => link.toPersonId === childId);
+      const parentIds = links.map((link) => link.fromPersonId).sort();
+      const key = parentIds.join('|');
+      const group = familyGroups.get(key) ?? {
+        parentIds,
+        childIds: [],
+        type: links.some((link) => link.type === 'adoptive-parent-child')
+          ? 'adoptive-parent-child' : 'parent-child'
+      };
+      group.childIds.push(childId);
+      familyGroups.set(key, group);
+    }
+
+    for (const group of familyGroups.values()) {
+      const parents = group.parentIds.map((id) => positions.get(id)).filter((node) => !!node);
+      const children = group.childIds.map((id) => positions.get(id)).filter((node) => !!node);
+      if (!parents.length || !children.length) continue;
+
+      const parentBottom = Math.max(...parents.map((node) => node!.y + 59));
+      const childTop = Math.min(...children.map((node) => node!.y));
+      const busY = parentBottom + Math.max(12, (childTop - parentBottom) / 2);
+      const parentXs = parents.map((node) => node!.x);
+      const childXs = children.map((node) => node!.x);
+      const busLeft = Math.min(...parentXs, ...childXs);
+      const busRight = Math.max(...parentXs, ...childXs);
+
+      for (const parent of parents) {
+        connectors.push({
+          path: `M ${parent!.x} ${parent!.y + 59} L ${parent!.x} ${busY}`,
+          type: group.type
+        });
+      }
+      connectors.push({
+        path: `M ${busLeft} ${busY} L ${busRight} ${busY}`,
+        type: group.type
+      });
+      for (const child of children) {
+        connectors.push({
+          path: `M ${child!.x} ${busY} L ${child!.x} ${child!.y}`,
+          type: group.type
+        });
+      }
+    }
+
+    for (const relationship of this.relationships) {
+      if (relationship.type === 'parent-child' || relationship.type === 'adoptive-parent-child') continue;
       const from = positions.get(relationship.fromPersonId);
       const to = positions.get(relationship.toPersonId);
-      if (!from || !to) return [];
-      const x1 = from.x;
-      const x2 = to.x;
-      const y1 = from.y + 59;
-      const y2 = to.y;
+      if (!from || !to) continue;
       if (relationship.type === 'partner') {
         const left = Math.min(from.x, to.x);
         const right = Math.max(from.x, to.x);
-        const y = from.y + 29;
-        return [{ path: `M ${left} ${y} L ${right} ${y}`, type: relationship.type }];
+        connectors.push({
+          path: `M ${left} ${from.y + 29} L ${right} ${from.y + 29}`,
+          type: relationship.type
+        });
+      } else {
+        const startY = from.y + 59;
+        const endY = to.y;
+        const midY = (startY + endY) / 2;
+        connectors.push({
+          path: `M ${from.x} ${startY} C ${from.x} ${midY}, ${to.x} ${midY}, ${to.x} ${endY}`,
+          type: relationship.type
+        });
       }
-      const midY = (y1 + y2) / 2;
-      return [{ path: `M ${x1} ${y1} C ${x1} ${midY}, ${x2} ${midY}, ${x2} ${y2}`, type: relationship.type }];
-    });
+    }
+    return connectors;
   }
 
   selectMember(memberId: string): void { this.selectedMemberId = memberId; }
