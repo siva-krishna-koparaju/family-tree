@@ -48,7 +48,7 @@
       <div class="canvas-heading"><div><h2>Family connections</h2><span class="canvas-subtitle">Explore the people and relationships that make your family.</span></div><div class="canvas-actions"><span class="live-indicator"><i></i> {{ searchTerm ? filteredMembers.length + " match(es)" : saveStatus }}</span><button class="canvas-tool" (click)="zoomOut()" aria-label="Zoom out">−</button><button class="zoom-value" (click)="resetZoom()">{{ zoom }}%</button><button class="canvas-tool" (click)="zoomIn()" aria-label="Zoom in">＋</button><button class="canvas-tool" aria-label="Fit to screen">⛶</button></div></div>
 
       <div class="tree-layout">
-        <section class="tree-canvas" aria-label="Interactive family tree diagram">
+        <section class="tree-canvas" aria-label="Interactive family tree diagram" [style.min-height.px]="treeHeight + 100">
           @if (isLoading) { <div class="storage-message">Loading your family tree…</div> }
           @if (storageError) { <div class="storage-message storage-error" role="alert">{{ storageError }}</div> }
           <div class="canvas-grid"></div>
@@ -61,7 +61,7 @@
           <div class="tree-content" [style.height.px]="treeHeight" [style.transform]="'scale(' + zoom / 100 + ')'">
             <svg class="connectors" [attr.viewBox]="'0 0 1000 ' + treeHeight" preserveAspectRatio="none" aria-hidden="true">
               @for (path of treeConnectors; track $index) {
-                <path [attr.d]="path" [class.partner-link]="relationships[$index]?.type === 'partner'" />
+                <path [attr.d]="path.path" [class.partner-link]="path.type === 'partner'" />
               }
             </svg>
             @for (person of treeNodes; track person.id) {
