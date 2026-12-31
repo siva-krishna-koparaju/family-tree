@@ -76,13 +76,14 @@
               <span class="node-avatar blue">KR</span><span class="node-copy"><strong>Kiran Rao</strong><small>You · 28 years</small></span><span class="node-menu">···</span>
             </div>
             <div class="person-node node-sister" [class.search-hidden]="!filteredMembers.some(member => member.id === 'p6')" [class.selected]="selectedMemberId === 'p6'" (click)="selectMember('p6')" (keydown.enter)="selectMember('p6')" tabindex="0" role="button" aria-label="Select Meera Rao">
+
+              <span class="node-avatar lavender">MR</span><span class="node-copy"><strong>Meera Rao</strong><small>Sister · 24 years</small></span><span class="node-menu">···</span>
+            </div>
             @for (person of members.slice(6); track person.id; let index = $index) {
               <div class="person-node added-person-node" [class.selected]="selectedMemberId === person.id" [style.left]="(5 + (index % 2) * 49) + '%'" [style.top]="(470 + Math.floor(index / 2) * 76) + 'px'" (click)="selectMember(person.id)" tabindex="0" role="button">
                 <span class="node-avatar" [class]="person.tone">{{ person.initials }}</span><span class="node-copy"><strong>{{ person.name }}</strong><small>{{ person.role }}</small></span>
               </div>
             }
-              <span class="node-avatar lavender">MR</span><span class="node-copy"><strong>Meera Rao</strong><small>Sister · 24 years</small></span><span class="node-menu">···</span>
-            </div>
           </div>
           <div class="canvas-legend"><span><i class="legend-line"></i> Parent / child</span><span><i class="legend-dash"></i> Partner</span></div>
           <div class="canvas-hint">Drag to explore · Select a person to view details</div>
