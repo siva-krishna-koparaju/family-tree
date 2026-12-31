@@ -22,6 +22,7 @@ export interface StoredRelationship {
   toPersonId: string;
   type: RelationshipType;
   verification: 'unverified' | 'verified';
+  sourceNote?: string;
 }
 const FAMILY_ID = 'rao-family';
 const TONES: StoredFamilyMember['tone'][] = ['lavender', 'peach', 'mint', 'blue'];
@@ -64,7 +65,7 @@ export class FamilyTreeRepository {
   async loadRelationships(): Promise<StoredRelationship[]> {
     const relationships = await this.database.getAll<Relationship>('relationships');
     return relationships.filter((relationship) => relationship.familyId === FAMILY_ID)
-      .map(({ id, fromPersonId, toPersonId, type, verification }) => ({ id, fromPersonId, toPersonId, type, verification }));
+      .map(({ id, fromPersonId, toPersonId, type, verification, sourceNote }) => ({ id, fromPersonId, toPersonId, type, verification, sourceNote }));
   }
 
   async addMember(
@@ -125,7 +126,7 @@ export class FamilyTreeRepository {
       await this.database.delete('people', person.id);
       throw error;
     }
-    return { id: relationship.id, fromPersonId: relationship.fromPersonId, toPersonId: relationship.toPersonId, type, verification: relationship.verification };
+    return { id: relationship.id, fromPersonId: relationship.fromPersonId, toPersonId: relationship.toPersonId, type, verification: relationship.verification, sourceNote: relationship.sourceNote };
   }
 
   async updateMemberDetails(memberId: string, name: string, role: string): Promise<StoredFamilyMember> {
@@ -167,7 +168,26 @@ export class FamilyTreeRepository {
     }
     const updated: Relationship = { ...current, type, updatedAt: new Date().toISOString() };
     await this.database.put('relationships', updated);
-    return { id: updated.id, fromPersonId: updated.fromPersonId, toPersonId: updated.toPersonId, type, verification: updated.verification };
+    return { id: updated.id, fromPersonId: updated.fromPersonId, toPersonId: updated.toPersonId, type, verification: updated.verification, sourceNote: updated.sourceNote };
+  }
+
+  async updateRelationshipDetails(relationshipId: string, type: RelationshipType, sourceNote: string): Promise<StoredRelationship> {
+    const [relationships, people] = await Promise.all([
+      this.database.getAll<Relationship>('relationships'),
+      this.database.getAll<Person>('people')
+    ]);
+    const current = relationships.find((item) => item.id === relationshipId && item.familyId === FAMILY_ID);
+    if (!current) throw new Error('The relationship could not be found.');
+    const from = people.find((person) => person.id === current.fromPersonId && person.familyId === FAMILY_ID);
+    const to = people.find((person) => person.id === current.toPersonId && person.familyId === FAMILY_ID);
+    if (!from || !to) throw new Error('Both people in this relationship must exist.');
+    if (type === 'partner' && from.generation !== to.generation) throw new Error('Partners must be in the same generation.');
+    if (type !== 'partner' && (from.generation ?? 0) >= (to.generation ?? 0)) {
+      throw new Error('Parent or guardian relationships must point from an earlier to a later generation.');
+    }
+    const updated: Relationship = { ...current, type, sourceNote: sourceNote.trim(), updatedAt: new Date().toISOString() };
+    await this.database.put('relationships', updated);
+    return { id: updated.id, fromPersonId: updated.fromPersonId, toPersonId: updated.toPersonId, type: updated.type, verification: updated.verification, sourceNote: updated.sourceNote };
   }
 
   async updateRelationshipVerification(relationshipId: string, verification: 'unverified' | 'verified'): Promise<StoredRelationship> {
@@ -178,7 +198,7 @@ export class FamilyTreeRepository {
     await this.database.put('relationships', updated);
     return {
       id: updated.id, fromPersonId: updated.fromPersonId, toPersonId: updated.toPersonId,
-      type: updated.type, verification: updated.verification
+      type: updated.type, verification: updated.verification, sourceNote: updated.sourceNote
     };
   }
 
