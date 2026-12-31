@@ -241,3 +241,12 @@ button { cursor: pointer; }
 .inspector.inspector-collapsed .inspector-header { justify-content: center; }
 .inspector.inspector-collapsed .inspector-header > div { display: none; }
 .inspector.inspector-collapsed .close-inspector { width: 30px; height: 30px; border: 1px solid #e6e9f0; border-radius: 8px; background: #f7f8fc; color: #5964c8; font-size: 20px; }
+
+
+/* Clearer family junction markers and a consistent, properly loaded type system. */
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap');
+:root { font-family: 'DM Sans', sans-serif; }
+body, .app-shell { font-family: 'DM Sans', sans-serif; }
+h1, h2, h3, .brand, .stat-card strong { font-family: 'Manrope', sans-serif; }
+.family-junction { fill: #fff; stroke: #5968c9; stroke-width: 2.5; vector-effect: non-scaling-stroke; filter: drop-shadow(0 1px 2px rgba(35,45,80,.22)); }
+.family-junction-dot { fill: #5968c9; stroke: #fff; stroke-width: 1; vector-effect: non-scaling-stroke; }
