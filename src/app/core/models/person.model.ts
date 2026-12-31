@@ -11,6 +11,8 @@ export interface Person {
   birthDate?: string;
   deathDate?: string;
   notes?: string;
+  familyRole?: string;
+  generation?: number;
   photoDataUrl?: string;
   createdAt: string;
   updatedAt: string;
