@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 
 interface FamilyMember {
   id: string;
@@ -11,6 +12,7 @@ interface FamilyMember {
 
 @Component({
   selector: 'app-workspace',
+  imports: [FormsModule],
   templateUrl: './workspace.component.html',
   styleUrl: './workspace.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush
