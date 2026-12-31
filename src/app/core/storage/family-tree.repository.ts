@@ -78,7 +78,7 @@ export class FamilyTreeRepository {
 
   async addMember(
     member: StoredFamilyMember,
-    selections: { motherId?: string; fatherId?: string; spouseId?: string },
+    selections: { motherId?: string; fatherId?: string; spouseIds?: string[] },
     gender: Person['gender'] = 'unknown'
   ): Promise<StoredRelationship[]> {
     const [people, families, savedRelationships] = await Promise.all([
@@ -91,7 +91,7 @@ export class FamilyTreeRepository {
     const selected = [
       { id: selections.motherId, type: 'mother' },
       { id: selections.fatherId, type: 'father' },
-      { id: selections.spouseId, type: 'spouse' }
+      ...(selections.spouseIds ?? []).map(id => ({ id, type: 'spouse' as const }))
     ].filter((item): item is { id: string; type: 'mother' | 'father' | 'spouse' } => !!item.id);
     if (new Set(selected.map(item => item.id)).size !== selected.length) throw new Error('Choose a different person for each relationship.');
     for (const item of selected) {
