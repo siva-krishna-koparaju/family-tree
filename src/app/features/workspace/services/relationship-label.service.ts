@@ -58,4 +58,15 @@ export class RelationshipLabelService {\n  private cachedKey = '';\n  private ca
     for(const spouse of this.partners(memberId,links)) { const rel=this.blood(povId,spouse,people,links); if(rel)return rel+'-in-law'; }
     return 'Relationship unknown';
   }
+  relationshipToPov(memberId: string, povId: string, people: StoredFamilyMember[], links: StoredRelationship[]): string {
+    const key = povId + '|' + people.map(person => person.id + ':' + person.gender).join(',') + '|' +
+      links.map(link => link.id + ':' + link.fromPersonId + ':' + link.toPersonId + ':' + link.type).join(',');
+    if (key !== this.cachedKey) {
+      this.cachedKey = key;
+      this.cachedLabels = new Map(people.map(person => [
+        person.id, this.resolve(person.id, povId, people, links)
+      ]));
+    }
+    return this.cachedLabels.get(memberId) ?? 'Relationship unknown';
+  }
 }
