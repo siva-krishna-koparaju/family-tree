@@ -133,6 +133,8 @@ export class RelationshipLabelService {
         Child: ['Child-in-law', 'Son-in-law', 'Daughter-in-law'],
         Brother: ['Sibling-in-law', 'Brother-in-law', 'Sister-in-law'],
         Sister: ['Sibling-in-law', 'Brother-in-law', 'Sister-in-law'],
+        brother: ['Sibling-in-law', 'Brother-in-law', 'Sister-in-law'],
+        sister: ['Sibling-in-law', 'Brother-in-law', 'Sister-in-law'],
         sibling: ['Sibling-in-law', 'Brother-in-law', 'Sister-in-law']
       };
       const forms = map[relation];
