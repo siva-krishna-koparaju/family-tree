@@ -177,9 +177,10 @@ export class WorkspaceComponent implements OnInit {
         const parentX=parentXs[0];
         const childBusY=parentBottom+Math.max(28,(childTop-parentBottom)*0.48)+index*14;
         const busLeft=Math.min(parentX,...childXs),busRight=Math.max(parentX,...childXs);
-        paths.push({path:this.roundedOrthogonalPath([{x:parentX,y:parentBottom},{x:parentX,y:childBusY}]),type:'parent-child',color});
-        if(busRight>busLeft)paths.push({path:this.roundedOrthogonalPath([{x:busLeft,y:childBusY},{x:busRight,y:childBusY}]),type:'parent-child',color});
-        for(const child of children)paths.push({path:this.roundedOrthogonalPath([{x:cardCenter(child),y:childBusY},{x:cardCenter(child),y:child.y}]),type:'parent-child',color});
+        for(const child of children)paths.push({path:this.roundedOrthogonalPath([
+          {x:parentX,y:parentBottom},{x:parentX,y:childBusY},
+          {x:cardCenter(child),y:childBusY},{x:cardCenter(child),y:child.y}
+        ],16),type:'parent-child',color});
         return;
       }
       // Give overlapping blended-family groups separate routing lanes.
@@ -187,15 +188,16 @@ export class WorkspaceComponent implements OnInit {
       const laneOffset=index*16;
       const parentJoinY=parentBottom+18+laneOffset;
       const junctionY=parentBottom+Math.max(38,(childTop-parentBottom)*0.48)+laneOffset;
-      for(const parent of parents)paths.push({path:this.roundedOrthogonalPath([{x:cardCenter(parent),y:parentBottom},{x:cardCenter(parent),y:parentJoinY}]),type:'parent-child',color});
-      paths.push({path:this.roundedOrthogonalPath([{x:left,y:parentJoinY},{x:right,y:parentJoinY}]),type:'parent-child',color});
-      paths.push({path:this.roundedOrthogonalPath([{x:center,y:parentJoinY},{x:center,y:junctionY}]),type:'parent-child',color});
+      // Draw each route as one continuous path so every 90-degree turn is rounded.
+      for(const parent of parents)paths.push({path:this.roundedOrthogonalPath([
+        {x:cardCenter(parent),y:parentBottom},{x:cardCenter(parent),y:parentJoinY},
+        {x:center,y:parentJoinY},{x:center,y:junctionY}
+      ],16),type:'parent-child',color});
       // The family junction is the visual hand-off: descendants continue in a
       // fresh color so the incoming parent line is distinct from child branches.
-      const busLeft=Math.min(center,...childXs),busRight=Math.max(center,...childXs);
-      if(busRight>busLeft)paths.push({path:this.roundedOrthogonalPath([{x:center,y:junctionY},{x:busLeft,y:junctionY}]),type:'parent-child',color:branchColor});
-      if(busRight>busLeft)paths.push({path:this.roundedOrthogonalPath([{x:busLeft,y:junctionY},{x:busRight,y:junctionY}]),type:'parent-child',color:branchColor});
-      for(const child of children)paths.push({path:this.roundedOrthogonalPath([{x:cardCenter(child),y:junctionY},{x:cardCenter(child),y:child.y}]),type:'parent-child',color:branchColor});
+      for(const child of children)paths.push({path:this.roundedOrthogonalPath([
+        {x:center,y:junctionY},{x:cardCenter(child),y:junctionY},{x:cardCenter(child),y:child.y}
+      ],16),type:'parent-child',color:branchColor});
     });
     return paths;
   }
