@@ -1,72 +1,162 @@
 import { Injectable } from '@angular/core';
 import { StoredFamilyMember, StoredRelationship } from '../../../core/storage/family-tree.repository';
+
 type Gender = StoredFamilyMember['gender'];
+
 @Injectable({ providedIn: 'root' })
-export class RelationshipLabelService {\n  private cachedKey = '';\n  private cachedLabels = new Map<string, string>();
-  private parents(id: string, links: StoredRelationship[]) { return links.filter(r => ['parent-child','adoptive-parent-child'].includes(r.type) && r.toPersonId === id); }
-  private partners(id: string, links: StoredRelationship[]) { return links.filter(r => r.type === 'partner' && (r.fromPersonId === id || r.toPersonId === id)).map(r => r.fromPersonId === id ? r.toPersonId : r.fromPersonId); }
-  private gender(g: Gender, neutral: string, male: string, female: string) { return g === 'male' ? male : g === 'female' ? female : neutral; }
-  private ancestors(id: string, links: StoredRelationship[]) {
-    const result = new Map<string,number>(), queue: Array<[string,number]> = [[id,0]];
-    while(queue.length) { const [current,depth] = queue.shift()!; for(const p of this.parents(current,links)) if(!result.has(p.fromPersonId)) { result.set(p.fromPersonId,depth+1); queue.push([p.fromPersonId,depth+1]); } }
-    return result;
+export class RelationshipLabelService {
+  private cacheKey = '';
+  private labels = new Map<string, string>();
+
+  private gendered(gender: Gender, neutral: string, male: string, female: string): string {
+    return gender === 'male' ? male : gender === 'female' ? female : neutral;
   }
-  private blood(from: string, to: string, people: StoredFamilyMember[], links: StoredRelationship[]): string | null {
-    const target = people.find(p => p.id === to), g = target?.gender;
-    if(from === to) return 'Self';
-    const aMap = this.ancestors(from,links), bMap = this.ancestors(to,links);
-    const aDirect = aMap.get(to), bDirect = bMap.get(from);
-    if(aDirect !== undefined) return aDirect === 1 ? this.gender(g,'Parent','Father','Mother') : aDirect === 2 ? this.gender(g,'Grandparent','Grandfather','Grandmother') : 'Great-'.repeat(aDirect-2)+this.gender(g,'grandparent','grandfather','grandmother');
-    if(bDirect !== undefined) return bDirect === 1 ? this.gender(g,'Child','Son','Daughter') : bDirect === 2 ? this.gender(g,'Grandchild','Grandson','Granddaughter') : 'Great-'.repeat(bDirect-2)+this.gender(g,'grandchild','grandson','granddaughter');
-    const common = [...aMap.entries()].filter(([id])=>bMap.has(id)).map(([id,a])=>({a,b:bMap.get(id)!})).sort((x,y)=>x.a+x.b-y.a-y.b)[0];
-    if(!common) return null;
-    const {a,b}=common;
-    if(a===1&&b===1) {
-      const shared=this.parents(from,links).filter(p=>this.parents(to,links).some(q=>q.fromPersonId===p.fromPersonId));
-      const adoptive=shared.length>0&&shared.every(p=>p.type==='adoptive-parent-child');
-      return (adoptive?'Adoptive ':shared.length===1?'Half ':'')+this.gender(g,'sibling','brother','sister');
+
+  private parentsOf(id: string, links: StoredRelationship[]): StoredRelationship[] {
+    return links.filter(link =>
+      (link.type === 'parent-child' || link.type === 'adoptive-parent-child') &&
+      link.toPersonId === id
+    );
+  }
+
+  private partnersOf(id: string, links: StoredRelationship[]): string[] {
+    return links.filter(link => link.type === 'partner' &&
+      (link.fromPersonId === id || link.toPersonId === id))
+      .map(link => link.fromPersonId === id ? link.toPersonId : link.fromPersonId);
+  }
+
+  private ancestorsOf(id: string, links: StoredRelationship[]): Map<string, number> {
+    const distances = new Map<string, number>();
+    const queue: Array<{ id: string; depth: number }> = [{ id, depth: 0 }];
+    while (queue.length) {
+      const current = queue.shift()!;
+      for (const parent of this.parentsOf(current.id, links)) {
+        if (!distances.has(parent.fromPersonId)) {
+          distances.set(parent.fromPersonId, current.depth + 1);
+          queue.push({ id: parent.fromPersonId, depth: current.depth + 1 });
+        }
+      }
     }
-    if(a===1&&b===2)return this.gender(g,'Aunt / uncle','Uncle','Aunt');
-    if(a===2&&b===1)return this.gender(g,'Niece / nephew','Nephew','Niece');
-    if(a===1&&b>2)return 'Great-'.repeat(b-2)+this.gender(g,'niece / nephew','nephew','niece');
-    if(a>2&&b===1)return 'Great-'.repeat(a-2)+this.gender(g,'aunt / uncle','uncle','aunt');
-    const degree=Math.min(a,b)-1, removed=Math.abs(a-b), ordinal=['','first','second','third','fourth','fifth','sixth','seventh','eighth','ninth','tenth'][degree]??degree+'th';
-    return ordinal+' cousin'+(removed?' '+removed+(removed===1?' time':' times')+' removed':'');
+    return distances;
   }
+
+  private bloodRelation(fromId: string, toId: string, people: StoredFamilyMember[], links: StoredRelationship[]): string | null {
+    if (fromId === toId) return 'Self';
+    const targetGender = people.find(person => person.id === toId)?.gender;
+    const fromAncestors = this.ancestorsOf(fromId, links);
+    const toAncestors = this.ancestorsOf(toId, links);
+    const targetIsAncestor = fromAncestors.get(toId);
+    if (targetIsAncestor !== undefined) {
+      if (targetIsAncestor === 1) return this.gendered(targetGender, 'Parent', 'Father', 'Mother');
+      if (targetIsAncestor === 2) return this.gendered(targetGender, 'Grandparent', 'Grandfather', 'Grandmother');
+      return 'Great-'.repeat(targetIsAncestor - 2) + this.gendered(targetGender, 'grandparent', 'grandfather', 'grandmother');
+    }
+    const targetIsDescendant = toAncestors.get(fromId);
+    if (targetIsDescendant !== undefined) {
+      if (targetIsDescendant === 1) return this.gendered(targetGender, 'Child', 'Son', 'Daughter');
+      if (targetIsDescendant === 2) return this.gendered(targetGender, 'Grandchild', 'Grandson', 'Granddaughter');
+      return 'Great-'.repeat(targetIsDescendant - 2) + this.gendered(targetGender, 'grandchild', 'grandson', 'granddaughter');
+    }
+
+    const commonAncestors = [...fromAncestors.entries()]
+      .filter(([ancestor]) => toAncestors.has(ancestor))
+      .map(([ancestor, a]) => ({ ancestor, a, b: toAncestors.get(ancestor)! }))
+      .sort((left, right) => left.a + left.b - right.a - right.b ||
+        Math.max(left.a, left.b) - Math.max(right.a, right.b));
+    const nearest = commonAncestors[0];
+    if (!nearest) return null;
+    const { a, b } = nearest;
+
+    if (a === 1 && b === 1) {
+      const fromParents = this.parentsOf(fromId, links);
+      const toParents = this.parentsOf(toId, links);
+      const shared = fromParents.filter(parent => toParents.some(other => other.fromPersonId === parent.fromPersonId));
+      const allAdoptive = shared.length > 0 && shared.every(parent => parent.type === 'adoptive-parent-child');
+      const prefix = allAdoptive ? 'Adoptive ' : shared.length === 1 ? 'Half ' : '';
+      return prefix + this.gendered(targetGender, 'sibling', 'brother', 'sister');
+    }
+    if (a === 1 && b === 2) return this.gendered(targetGender, 'Aunt / uncle', 'Uncle', 'Aunt');
+    if (a === 2 && b === 1) return this.gendered(targetGender, 'Niece / nephew', 'Nephew', 'Niece');
+    if (a === 1 && b > 2) return 'Great-'.repeat(b - 2) + this.gendered(targetGender, 'niece / nephew', 'nephew', 'niece');
+    if (a > 2 && b === 1) return 'Great-'.repeat(a - 2) + this.gendered(targetGender, 'aunt / uncle', 'uncle', 'aunt');
+
+    const degree = Math.max(1, Math.min(a, b) - 1);
+    const removed = Math.abs(a - b);
+    const ordinal = ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'][degree] ?? degree + 'th';
+    return ordinal + ' cousin' + (removed ? ' ' + removed + (removed === 1 ? ' time' : ' times') + ' removed' : '');
+  }
+
   private resolve(memberId: string, povId: string, people: StoredFamilyMember[], links: StoredRelationship[]): string {
-    if(memberId===povId)return 'Point of view';
-    const person=people.find(p=>p.id===memberId), direct=links.find(r=>(r.fromPersonId===povId&&r.toPersonId===memberId)||(r.toPersonId===povId&&r.fromPersonId===memberId));
-    if(direct?.type==='partner')return 'Spouse / partner';
-    if(direct?.type==='guardian-child')return direct.fromPersonId===povId?'Ward':'Guardian';
-    if(direct?.type==='adoptive-parent-child')return direct.fromPersonId===memberId?'Adoptive parent':'Adopted child';
-    const blood=this.blood(povId,memberId,people,links); if(blood)return blood;
-    for(const parent of this.parents(povId,links)) for(const spouse of this.partners(parent.fromPersonId,links)) {
-      if(spouse===memberId)return this.gender(person?.gender,'Step-parent','Step-father','Step-mother');
-      if(this.parents(memberId,links).some(p=>p.fromPersonId===spouse))return 'Step-'+this.gender(person?.gender,'sibling','brother','sister');
+    if (memberId === povId) return 'Point of view';
+    const target = people.find(person => person.id === memberId);
+    const direct = links.filter(link =>
+      (link.fromPersonId === povId && link.toPersonId === memberId) ||
+      (link.toPersonId === povId && link.fromPersonId === memberId));
+
+    // A direct, explicitly recorded relationship always wins over an inferred path.
+    const directPartner = direct.find(link => link.type === 'partner');
+    if (directPartner) return 'Spouse / partner';
+    const directGuardian = direct.find(link => link.type === 'guardian-child');
+    if (directGuardian) return directGuardian.fromPersonId === povId ? 'Ward' : 'Guardian';
+    const directAdoption = direct.find(link => link.type === 'adoptive-parent-child');
+    if (directAdoption) return directAdoption.fromPersonId === memberId ? 'Adoptive parent' : 'Adopted child';
+
+    const blood = this.bloodRelation(povId, memberId, people, links);
+    if (blood) return blood;
+
+    // Step relationships are only inferred from a recorded partner plus a recorded parent link.
+    for (const parent of this.parentsOf(povId, links)) {
+      for (const parentsPartner of this.partnersOf(parent.fromPersonId, links)) {
+        if (parentsPartner === memberId) return this.gendered(target?.gender, 'Step-parent', 'Step-father', 'Step-mother');
+        if (this.parentsOf(memberId, links).some(link => link.fromPersonId === parentsPartner)) {
+          return 'Step-' + this.gendered(target?.gender, 'sibling', 'brother', 'sister');
+        }
+      }
     }
-    for(const spouse of this.partners(povId,links)) if(this.parents(memberId,links).some(p=>p.fromPersonId===spouse))return this.gender(person?.gender,'Step-child','Step-son','Step-daughter');
-    for(const spouse of this.partners(povId,links)) {
-      const rel=this.blood(spouse,memberId,people,links); if(!rel)continue;
-      if(['Father','Mother','Parent'].includes(rel))return this.gender(person?.gender,'Parent-in-law','Father-in-law','Mother-in-law');
-      if(['Son','Daughter','Child'].includes(rel))return this.gender(person?.gender,'Child-in-law','Son-in-law','Daughter-in-law');
-      if(['Brother','Sister','sibling'].includes(rel))return this.gender(person?.gender,'Sibling-in-law','Brother-in-law','Sister-in-law');
-      if(['Grandfather','Grandmother','Grandparent'].includes(rel))return 'Grandparent-in-law';
-      if(['Uncle','Aunt','Aunt / uncle'].includes(rel))return this.gender(person?.gender,'Aunt / uncle-in-law','Uncle-in-law','Aunt-in-law');
-      if(['Nephew','Niece','Niece / nephew'].includes(rel))return this.gender(person?.gender,'Niece / nephew-in-law','Nephew-in-law','Niece-in-law');
-      return rel+'-in-law';
+    for (const spouse of this.partnersOf(povId, links)) {
+      if (this.parentsOf(memberId, links).some(link => link.fromPersonId === spouse)) {
+        return this.gendered(target?.gender, 'Step-child', 'Step-son', 'Step-daughter');
+      }
     }
-    for(const spouse of this.partners(memberId,links)) { const rel=this.blood(povId,spouse,people,links); if(rel)return rel+'-in-law'; }
-    return 'Relationship unknown';
+
+    // In-law labels are derived from the shortest known blood relationship through a spouse.
+    const inLawCandidates: Array<{ distance: number; label: string }> = [];
+    for (const spouse of this.partnersOf(povId, links)) {
+      const relation = this.bloodRelation(spouse, memberId, people, links);
+      if (!relation) continue;
+      const map: Record<string, [string, string, string]> = {
+        Father: ['Parent-in-law', 'Father-in-law', 'Mother-in-law'],
+        Mother: ['Parent-in-law', 'Father-in-law', 'Mother-in-law'],
+        Parent: ['Parent-in-law', 'Father-in-law', 'Mother-in-law'],
+        Son: ['Child-in-law', 'Son-in-law', 'Daughter-in-law'],
+        Daughter: ['Child-in-law', 'Son-in-law', 'Daughter-in-law'],
+        Child: ['Child-in-law', 'Son-in-law', 'Daughter-in-law'],
+        Brother: ['Sibling-in-law', 'Brother-in-law', 'Sister-in-law'],
+        Sister: ['Sibling-in-law', 'Brother-in-law', 'Sister-in-law'],
+        sibling: ['Sibling-in-law', 'Brother-in-law', 'Sister-in-law']
+      };
+      const forms = map[relation];
+      const label = forms ? this.gendered(target?.gender, forms[0], forms[1], forms[2]) : relation + '-in-law';
+      inLawCandidates.push({ distance: 2, label });
+    }
+    for (const spouse of this.partnersOf(memberId, links)) {
+      const relation = this.bloodRelation(povId, spouse, people, links);
+      if (relation) inLawCandidates.push({ distance: 2, label: relation + '-in-law' });
+    }
+    inLawCandidates.sort((a, b) => a.distance - b.distance);
+    return inLawCandidates[0]?.label ?? 'Relationship unknown';
   }
+
   relationshipToPov(memberId: string, povId: string, people: StoredFamilyMember[], links: StoredRelationship[]): string {
-    const key = povId + '|' + people.map(person => person.id + ':' + person.gender).join(',') + '|' +
-      links.map(link => link.id + ':' + link.fromPersonId + ':' + link.toPersonId + ':' + link.type).join(',');
-    if (key !== this.cachedKey) {
-      this.cachedKey = key;
-      this.cachedLabels = new Map(people.map(person => [
+    const key = povId + '|' +
+      people.map(person => person.id + ':' + person.gender).join(',') + '|' +
+      links.map(link => link.id + ':' + link.fromPersonId + ':' + link.toPersonId + ':' + link.type).sort().join(',');
+    if (key !== this.cacheKey) {
+      this.cacheKey = key;
+      this.labels = new Map(people.map(person => [
         person.id, this.resolve(person.id, povId, people, links)
       ]));
     }
-    return this.cachedLabels.get(memberId) ?? 'Relationship unknown';
+    return this.labels.get(memberId) ?? 'Relationship unknown';
   }
 }
