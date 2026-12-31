@@ -37,7 +37,7 @@ export class WorkspaceComponent implements OnInit {
   newPersonName = '';
   newMotherId = '';
   newFatherId = '';
-  newSpouseId = '';
+  newSpouseIds: string[] = [];
   formError = '';
   isLoading = true;
   storageError = '';
@@ -344,7 +344,7 @@ export class WorkspaceComponent implements OnInit {
     this.newPersonName = '';
     this.newMotherId = '';
     this.newFatherId = '';
-    this.newSpouseId = '';
+    this.newSpouseIds = [];
     this.isAddPersonOpen = true;
   }
 
@@ -518,7 +518,7 @@ export class WorkspaceComponent implements OnInit {
     const member:StoredFamilyMember={id:globalThis.crypto?.randomUUID?.()??'person-'+Date.now(),name,gender:'unknown',initials:name.split(/\s+/).slice(0,2).map(part=>part[0]).join('').toLocaleUpperCase(),tone:tones[this.members.length%tones.length]};
     this.saveStatus='Saving…';this.formError='';
     try{
-      const relationships=await this.repository.addMember(member,{motherId:this.newMotherId||undefined,fatherId:this.newFatherId||undefined,spouseId:this.newSpouseId||undefined});
+      const relationships=await this.repository.addMember(member,{motherId:this.newMotherId||undefined,fatherId:this.newFatherId||undefined,spouseIds:this.newSpouseIds});
       this.members.push(member);this.relationships.push(...relationships);
       this.selectedMemberId=member.id;this.searchTerm='';this.saveStatus='Saved on this device';this.closeAddPerson();
     }catch(error){this.formError=error instanceof Error?error.message:'Could not save this person.';this.saveStatus='Save failed';}
