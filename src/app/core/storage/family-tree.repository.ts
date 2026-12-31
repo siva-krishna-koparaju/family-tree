@@ -48,6 +48,15 @@ export class FamilyTreeRepository {
       for (const person of seed) await this.database.put('people', person);
       familyPeople = seed;
     }
+    const seedGenders: Record<string, Person['gender']> = { p1: 'male', p2: 'female', p3: 'male', p4: 'female', p6: 'female' };
+    for (const person of familyPeople) {
+      const gender = seedGenders[person.id];
+      if (gender && person.gender === 'unknown') {
+        const updated = { ...person, gender, updatedAt: new Date().toISOString() };
+        await this.database.put('people', updated);
+        Object.assign(person, updated);
+      }
+    }
     const savedRelationships = await this.database.getAll<Relationship>('relationships');
     const obsoleteSeedSiblingLink = savedRelationships.find((relationship) =>
       relationship.familyId === FAMILY_ID &&
