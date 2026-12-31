@@ -67,7 +67,7 @@
             @for (person of treeNodes; track person.id) {
               <div class="person-node dynamic-person-node"
                    [class.selected]="selectedMemberId === person.id"
-                   [class.search-hidden]="!filteredMembers.some(member => member.id === person.id)"
+                   [class.search-hidden]="!isMemberFiltered(person.id)"
                    [style.left]="person.x + 'px'"
                    [style.top]="person.y + 'px'"
                    (click)="selectMember(person.id)"
