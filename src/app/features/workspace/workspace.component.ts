@@ -164,19 +164,29 @@ export class WorkspaceComponent implements OnInit {
       const parents=group.parents.map(id=>positions.get(id)).filter((node):node is NonNullable<typeof node>=>!!node);
       const children=group.children.map(id=>positions.get(id)).filter((node):node is NonNullable<typeof node>=>!!node);
       if(!parents.length||!children.length)return;
-      const parentBottom=Math.max(...parents.map(node=>node.y+58));
+      const cardCenter=(node:StoredFamilyMember & {x:number;y:number})=>node.x+88.5;
+      const parentBottom=Math.max(...parents.map(node=>node.y+59));
       const childTop=Math.min(...children.map(node=>node.y));
       if(childTop<=parentBottom)return;
-      const parentXs=parents.map(node=>node.x),left=Math.min(...parentXs),right=Math.max(...parentXs);
-      const center=(left+right)/2,parentJoinY=parentBottom+18;
+      const parentXs=parents.map(cardCenter),left=Math.min(...parentXs),right=Math.max(...parentXs);
+      const center=(left+right)/2;
+      const childXs=children.map(cardCenter);
+      if(parents.length===1){
+        const parentX=parentXs[0];
+        const childBusY=parentBottom+Math.max(24,(childTop-parentBottom)*0.48);
+        const busLeft=Math.min(parentX,...childXs),busRight=Math.max(parentX,...childXs);
+        if(busRight>busLeft)paths.push({path:this.roundedOrthogonalPath([{x:parentX,y:parentBottom},{x:parentX,y:childBusY},{x:busRight,y:childBusY}]),type:'parent-child',color});
+        for(const child of children)paths.push({path:this.roundedOrthogonalPath([{x:cardCenter(child),y:childBusY},{x:cardCenter(child),y:child.y}]),type:'parent-child',color});
+        return;
+      }
+      const parentJoinY=parentBottom+18;
       const junctionY=parentBottom+Math.max(34,(childTop-parentBottom)*0.48);
-      // Each parent joins the same family bar. No separate spouse connector is drawn.
-      for(const parent of parents)paths.push({path:this.roundedOrthogonalPath([{x:parent.x,y:parentBottom},{x:parent.x,y:parentJoinY}]),type:'parent-child',color});
-      if(parents.length>1)paths.push({path:this.roundedOrthogonalPath([{x:left,y:parentJoinY},{x:right,y:parentJoinY}]),type:'parent-child',color});
+      for(const parent of parents)paths.push({path:this.roundedOrthogonalPath([{x:cardCenter(parent),y:parentBottom},{x:cardCenter(parent),y:parentJoinY}]),type:'parent-child',color});
+      paths.push({path:this.roundedOrthogonalPath([{x:left,y:parentJoinY},{x:right,y:parentJoinY}]),type:'parent-child',color});
       paths.push({path:this.roundedOrthogonalPath([{x:center,y:parentJoinY},{x:center,y:junctionY}]),type:'parent-child',color});
-      const childXs=children.map(node=>node.x),busLeft=Math.min(center,...childXs),busRight=Math.max(center,...childXs);
+      const busLeft=Math.min(center,...childXs),busRight=Math.max(center,...childXs);
       if(busRight>busLeft)paths.push({path:this.roundedOrthogonalPath([{x:busLeft,y:junctionY},{x:busRight,y:junctionY}]),type:'parent-child',color});
-      for(const child of children)paths.push({path:this.roundedOrthogonalPath([{x:child.x,y:junctionY},{x:child.x,y:child.y}]),type:'parent-child',color});
+      for(const child of children)paths.push({path:this.roundedOrthogonalPath([{x:cardCenter(child),y:junctionY},{x:cardCenter(child),y:child.y}]),type:'parent-child',color});
     });
     return paths;
   }
@@ -186,12 +196,13 @@ export class WorkspaceComponent implements OnInit {
     const palette=['#7886d8','#d49a62','#62a995','#b47bb8','#5b9ac5','#c47d83','#8c9d59','#9a83c7'];
     const points:Array<{x:number;y:number;color:string}>=[];
     this.familyConnectorGroups.forEach((group,index)=>{
+      if(group.parents.length<2)return;
       const parents=group.parents.map(id=>positions.get(id)).filter((node):node is NonNullable<typeof node>=>!!node);
       const children=group.children.map(id=>positions.get(id)).filter((node):node is NonNullable<typeof node>=>!!node);
-      if(!parents.length||!children.length)return;
-      const bottom=Math.max(...parents.map(node=>node.y+58)),top=Math.min(...children.map(node=>node.y));
+      if(parents.length<2||!children.length)return;
+      const bottom=Math.max(...parents.map(node=>node.y+59)),top=Math.min(...children.map(node=>node.y));
       if(top<=bottom)return;
-      points.push({x:(Math.min(...parents.map(node=>node.x))+Math.max(...parents.map(node=>node.x)))/2,y:bottom+Math.max(34,(top-bottom)*0.48),color:palette[index%palette.length]});
+      points.push({x:(Math.min(...parents.map(node=>node.x+88.5))+Math.max(...parents.map(node=>node.x+88.5)))/2,y:bottom+Math.max(34,(top-bottom)*0.48),color:palette[index%palette.length]});
     });
     return points;
   }
