@@ -23,15 +23,31 @@
             "tsConfig": "tsconfig.app.json",
             "inlineStyleLanguage": "scss",
             "assets": [
-              { "glob": "**/*", "input": "public" }
+              {
+                "glob": "**/*",
+                "input": "public"
+              }
             ],
-            "styles": ["src/styles.scss"]
+            "styles": [
+              "src/styles.scss"
+            ],
+            "polyfills": [
+              "zone.js"
+            ]
           },
           "configurations": {
             "production": {
               "budgets": [
-                { "type": "initial", "maximumWarning": "600kB", "maximumError": "1MB" },
-                { "type": "anyComponentStyle", "maximumWarning": "16kB", "maximumError": "18kB" }
+                {
+                  "type": "initial",
+                  "maximumWarning": "600kB",
+                  "maximumError": "1MB"
+                },
+                {
+                  "type": "anyComponentStyle",
+                  "maximumWarning": "16kB",
+                  "maximumError": "18kB"
+                }
               ],
               "outputHashing": "all"
             },
@@ -46,8 +62,12 @@
         "serve": {
           "builder": "@angular/build:dev-server",
           "configurations": {
-            "production": { "buildTarget": "family-tree:build:production" },
-            "development": { "buildTarget": "family-tree:build:development" }
+            "production": {
+              "buildTarget": "family-tree:build:production"
+            },
+            "development": {
+              "buildTarget": "family-tree:build:development"
+            }
           },
           "defaultConfiguration": "development"
         }
