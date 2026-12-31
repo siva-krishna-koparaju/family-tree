@@ -37,7 +37,7 @@ export class WorkspaceComponent implements OnInit {
   relationshipPendingDeletion: { id: string; name: string; type: RelationshipType } | null = null;
   lastDeletedSnapshot: DeletedFamilyMemberSnapshot | null = null;
   editPersonName = '';
-  newPersonName = '';
+  newPersonName = '';\n  newPersonGender: 'female' | 'male' | 'other' | 'unknown' = 'unknown';
   newMotherId = '';
   newFatherId = '';
   newSpouseIds: string[] = [];
@@ -164,7 +164,7 @@ export class WorkspaceComponent implements OnInit {
 
   openAddPerson(): void {
     this.formError = '';
-    this.newPersonName = '';
+    this.newPersonName = '';\n    this.newPersonGender = 'unknown';
     this.newMotherId = '';
     this.newFatherId = '';
     this.newSpouseIds = [];
@@ -338,10 +338,10 @@ export class WorkspaceComponent implements OnInit {
     if(!name){this.formError='Enter a name.';return;}
     if(this.newMotherId && this.newMotherId===this.newFatherId){this.formError='Choose different people for mother and father.';return;}
     const tones:StoredFamilyMember['tone'][]=['lavender','peach','mint','blue'];
-    const member:StoredFamilyMember={id:globalThis.crypto?.randomUUID?.()??'person-'+Date.now(),name,gender:'unknown',initials:name.split(/\s+/).slice(0,2).map(part=>part[0]).join('').toLocaleUpperCase(),tone:tones[this.members.length%tones.length]};
+    const member:StoredFamilyMember={id:globalThis.crypto?.randomUUID?.()??'person-'+Date.now(),name,gender:this.newPersonGender,initials:name.split(/\s+/).slice(0,2).map(part=>part[0]).join('').toLocaleUpperCase(),tone:tones[this.members.length%tones.length]};
     this.saveStatus='Saving…';this.formError='';
     try{
-      const relationships=await this.repository.addMember(member,{motherId:this.newMotherId||undefined,fatherId:this.newFatherId||undefined,spouseIds:this.newSpouseIds});
+      const relationships=await this.repository.addMember(member,{motherId:this.newMotherId||undefined,fatherId:this.newFatherId||undefined,spouseIds:this.newSpouseIds},this.newPersonGender);
       this.members.push(member);this.relationships.push(...relationships);
       this.selectedMemberId=member.id;this.searchTerm='';this.saveStatus='Saved on this device';this.closeAddPerson();
     }catch(error){this.formError=error instanceof Error?error.message:'Could not save this person.';this.saveStatus='Save failed';}
