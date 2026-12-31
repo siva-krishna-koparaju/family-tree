@@ -128,13 +128,38 @@ export class WorkspaceComponent implements OnInit {
         const desiredCenter = anchors.length
           ? anchors.reduce((sum, position) => sum + position, 0) / anchors.length
           : Number.POSITIVE_INFINITY;
-        const orderedMembers = [...members].sort((a, b) => {
-          const aPartner = this.relationships.some((link) => link.type === 'partner' &&
-            (link.fromPersonId === a.id || link.toPersonId === a.id));
-          const bPartner = this.relationships.some((link) => link.type === 'partner' &&
-            (link.fromPersonId === b.id || link.toPersonId === b.id));
-          return Number(bPartner) - Number(aPartner) || a.name.localeCompare(b.name);
-        });
+        // Walk partner links within this sibling cluster so spouses stay adjacent.
+        // A visited set keeps people with multiple partners in one stable position.
+        const memberIds = new Set(members.map((member) => member.id));
+        const partnerIds = (personId: string): string[] => this.relationships
+          .filter((link) => link.type === 'partner' &&
+            (link.fromPersonId === personId || link.toPersonId === personId))
+          .map((link) => link.fromPersonId === personId ? link.toPersonId : link.fromPersonId)
+          .filter((id) => memberIds.has(id))
+          .sort((a, b) => {
+            const aName = members.find((member) => member.id === a)?.name ?? '';
+            const bName = members.find((member) => member.id === b)?.name ?? '';
+            return aName.localeCompare(bName);
+          });
+        const orderedMembers: StoredFamilyMember[] = [];
+        const visited = new Set<string>();
+        const seeds = [...members].sort((a, b) => a.name.localeCompare(b.name));
+        for (const seed of seeds) {
+          if (visited.has(seed.id)) continue;
+          const queue = [seed.id];
+          visited.add(seed.id);
+          while (queue.length) {
+            const currentId = queue.shift()!;
+            const current = members.find((member) => member.id === currentId);
+            if (current) orderedMembers.push(current);
+            for (const partnerId of partnerIds(currentId)) {
+              if (!visited.has(partnerId)) {
+                visited.add(partnerId);
+                queue.push(partnerId);
+              }
+            }
+          }
+        }
         return { members: orderedMembers, desiredCenter, width: orderedMembers.length * 210 };
       }).sort((a, b) => a.desiredCenter - b.desiredCenter);
 
