@@ -100,7 +100,7 @@ export class WorkspaceComponent implements OnInit {
       for(const link of this.relationships.filter(item=>item.type==='partner')){const next=link.fromPersonId===id?link.toPersonId:link.toPersonId===id?link.fromPersonId:undefined;if(next&&!levels.has(next)){levels.set(next,level);queue.push(next);}}
       const parentIds=links.filter(link=>link.toPersonId===id).map(link=>link.fromPersonId);for(const siblingLink of links.filter(link=>parentIds.includes(link.fromPersonId))){const next=siblingLink.toPersonId;if(next!==id&&!levels.has(next)){levels.set(next,level);queue.push(next);}}
     }}
-    let disconnected=(Math.max(0,...levels.values()))+2;for(const person of this.members)if(!levels.has(person.id))levels.set(person.id,disconnected++);
+    const disconnected=Math.max(0,...levels.values())+2;for(const person of this.members)if(!levels.has(person.id))levels.set(person.id,disconnected);
     const minLevel=Math.min(0,...levels.values()),rows=new Map<number,StoredFamilyMember[]>();
     for(const person of this.members){const level=levels.get(person.id)??0,row=rows.get(level)??[];row.push(person);rows.set(level,row);}
     const nodes:Array<StoredFamilyMember & {x:number;y:number}>=[];
