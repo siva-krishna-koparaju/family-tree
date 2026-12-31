@@ -92,8 +92,8 @@
 .tree-canvas:active { cursor: grabbing; }
 .tree-content { transform-origin: 0 0; }
 .connectors { z-index: 0; overflow: visible; }
-.connectors path { stroke-linecap: square; stroke-linejoin: miter; }
-.connectors .partner-link { stroke-linecap: square; }
+.connectors path { stroke-linecap: round; stroke-linejoin: round; }
+.connectors .partner-link { stroke-linecap: round; }
 .family-junction { fill: #fff; stroke: #9da8ba; stroke-width: 2; vector-effect: non-scaling-stroke; }
 .dynamic-person-node { z-index: 1; }
 
