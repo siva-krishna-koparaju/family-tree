@@ -12,6 +12,10 @@ export interface StoredFamilyMember {
   generation: number;
   tone: 'lavender' | 'peach' | 'mint' | 'blue';
 }
+export interface DeletedFamilyMemberSnapshot {
+  person: Person;
+  relationships: Relationship[];
+}
 export interface StoredRelationship {
   id: string;
   fromPersonId: string;
@@ -144,7 +148,7 @@ export class FamilyTreeRepository {
     return this.toMember(updated, people.findIndex((item) => item.id === memberId));
   }
 
-  async deleteMember(memberId: string): Promise<void> {
+  async deleteMember(memberId: string): Promise<DeletedFamilyMemberSnapshot> {
     const people = await this.database.getAll<Person>('people');
     const familyPeople = people.filter((person) => person.familyId === FAMILY_ID);
     if (!familyPeople.some((person) => person.id === memberId)) {
@@ -153,7 +157,25 @@ export class FamilyTreeRepository {
     if (familyPeople.length <= 1) {
       throw new Error('The last person in a family cannot be deleted.');
     }
+    const person = familyPeople.find((item) => item.id === memberId)!;
+    const allRelationships = await this.database.getAll<Relationship>('relationships');
+    const relationships = allRelationships.filter((item) =>
+      item.fromPersonId === memberId || item.toPersonId === memberId
+    );
     await this.database.deletePersonAndRelationships(memberId);
+    return { person, relationships };
+  }
+
+  async restoreMember(snapshot: DeletedFamilyMemberSnapshot): Promise<StoredFamilyMember> {
+    const people = await this.database.getAll<Person>('people');
+    if (people.some((person) => person.id === snapshot.person.id)) {
+      throw new Error('A person with this record ID already exists.');
+    }
+    if (snapshot.person.familyId !== FAMILY_ID) {
+      throw new Error('This person belongs to a different family.');
+    }
+    await this.database.restorePersonAndRelationships(snapshot.person, snapshot.relationships);
+    return this.toMember(snapshot.person, people.filter((person) => person.familyId === FAMILY_ID).length);
   }
 
   private async seedRelationships(): Promise<void> {
