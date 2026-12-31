@@ -108,13 +108,47 @@ export class WorkspaceComponent implements OnInit {
     return nodes;
   }
   get treeConnectors(): Array<{path:string;type:RelationshipType}> {
-    const positions=new Map(this.treeNodes.map(node=>[node.id,node])),links=this.relationships.filter(link=>link.type==='parent-child'||link.type==='adoptive-parent-child');
-    const groups=new Map<string,{parents:string[];children:string[]}>();
-    for(const link of links){const parents=links.filter(item=>item.toPersonId===link.toPersonId).map(item=>item.fromPersonId).sort(),key=parents.join('|'),group=groups.get(key)??{parents,children:[]};group.children.push(link.toPersonId);groups.set(key,group);}
+    const positions=new Map(this.treeNodes.map(node=>[node.id,node]));
+    const links=this.relationships.filter(link=>positions.has(link.fromPersonId)&&positions.has(link.toPersonId));
     const paths:Array<{path:string;type:RelationshipType}>=[];
-    for(const group of groups.values()){const parents=group.parents.map(id=>positions.get(id)).filter((node):node is NonNullable<typeof node>=>!!node),children=[...new Set(group.children)].map(id=>positions.get(id)).filter((node):node is NonNullable<typeof node>=>!!node);if(!parents.length||!children.length)continue;const y=Math.max(...parents.map(node=>node.y+58))+28,xs=[...parents.map(node=>node.x),...children.map(node=>node.x)],left=Math.min(...xs),right=Math.max(...xs);for(const parent of parents)paths.push({path:'M '+parent.x+' '+(parent.y+58)+' L '+parent.x+' '+y,type:'parent-child'});paths.push({path:'M '+left+' '+y+' L '+right+' '+y,type:'parent-child'});for(const child of children)paths.push({path:'M '+child.x+' '+y+' L '+child.x+' '+child.y,type:'parent-child'});}
+    // Partner links are drawn independently so a couple reads as one parental unit.
+    for(const link of links.filter(item=>item.type==='partner')){
+      const left=positions.get(link.fromPersonId)!,right=positions.get(link.toPersonId)!;
+      if(Math.abs(left.y-right.y)>1)continue;
+      const x1=Math.min(left.x,right.x),x2=Math.max(left.x,right.x),y=left.y+29;
+      paths.push({path:'M '+x1+' '+y+' L '+x2+' '+y,type:'partner'});
+    }
+    const parentLinks=links.filter(link=>link.type==='parent-child'||link.type==='adoptive-parent-child');
+    const childGroups=new Map<string,{parents:string[];children:string[]}>();
+    for(const link of parentLinks){
+      const parents=[...new Set(parentLinks.filter(item=>item.toPersonId===link.toPersonId).map(item=>item.fromPersonId))].sort();
+      const key=parents.join('|'),group=childGroups.get(key)??{parents,children:[]};
+      if(!group.children.includes(link.toPersonId))group.children.push(link.toPersonId);
+      childGroups.set(key,group);
+    }
+    for(const group of childGroups.values()){
+      const parents=group.parents.map(id=>positions.get(id)).filter((node):node is NonNullable<typeof node>=>!!node);
+      const children=group.children.map(id=>positions.get(id)).filter((node):node is NonNullable<typeof node>=>!!node);
+      if(!parents.length||!children.length)continue;
+      const parentBottom=Math.max(...parents.map(node=>node.y+58));
+      const childTop=Math.min(...children.map(node=>node.y));
+      if(childTop<=parentBottom)continue;
+      const coupleCenter=(Math.min(...parents.map(node=>node.x))+Math.max(...parents.map(node=>node.x)))/2;
+      const childBusY=parentBottom+Math.max(22,(childTop-parentBottom)*0.48);
+      const childXs=children.map(node=>node.x),left=Math.min(...childXs),right=Math.max(...childXs);
+      // Join the parents as one unit, then drop from the centre to the sibling bus.
+      if(parents.length>1){
+        const parentXs=parents.map(node=>node.x),pLeft=Math.min(...parentXs),pRight=Math.max(...parentXs);
+        paths.push({path:'M '+pLeft+' '+(parents[0].y+58)+' L '+pLeft+' '+(parents[0].y+86),type:'partner'});
+        paths.push({path:'M '+pLeft+' '+(parents[0].y+86)+' L '+pRight+' '+(parents[0].y+86),type:'partner'});
+      }
+      paths.push({path:'M '+coupleCenter+' '+parentBottom+' L '+coupleCenter+' '+childBusY,type:'parent-child'});
+      if(children.length>1)paths.push({path:'M '+left+' '+childBusY+' L '+right+' '+childBusY,type:'parent-child'});
+      for(const child of children)paths.push({path:'M '+child.x+' '+childBusY+' L '+child.x+' '+child.y,type:'parent-child'});
+    }
     return paths;
   }
+
   relationshipToPov(memberId:string):string {
     if(memberId===this.selectedMemberId)return 'Point of view';
     const direct=this.relationships.find(link=>(link.fromPersonId===this.selectedMemberId&&link.toPersonId===memberId)||(link.toPersonId===this.selectedMemberId&&link.fromPersonId===memberId));
