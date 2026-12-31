@@ -123,6 +123,27 @@ export class FamilyTreeRepository {
     return { id: relationship.id, fromPersonId: relationship.fromPersonId, toPersonId: relationship.toPersonId, type };
   }
 
+  async updateMemberDetails(memberId: string, name: string, role: string): Promise<StoredFamilyMember> {
+    const trimmedName = name.trim();
+    const trimmedRole = role.trim();
+    if (!trimmedName || !trimmedRole) {
+      throw new Error('A name and family role are required.');
+    }
+    const people = await this.database.getAll<Person>('people');
+    const person = people.find((item) => item.id === memberId && item.familyId === FAMILY_ID);
+    if (!person) throw new Error('The family member could not be found.');
+
+    const updated: Person = {
+      ...person,
+      givenName: trimmedName,
+      displayName: trimmedName,
+      familyRole: trimmedRole,
+      updatedAt: new Date().toISOString()
+    };
+    await this.database.put('people', updated);
+    return this.toMember(updated, people.findIndex((item) => item.id === memberId));
+  }
+
   private async seedRelationships(): Promise<void> {
     const now = new Date().toISOString();
     const links: Array<[string, string, RelationshipType]> = [
