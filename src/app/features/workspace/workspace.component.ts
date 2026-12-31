@@ -125,6 +125,22 @@ export class WorkspaceComponent implements OnInit {
     }
     return nodes;
   }
+  private roundedOrthogonalPath(points:Array<{x:number;y:number}>,radius=9):string {
+    if(points.length<2)return '';
+    let d='M '+points[0].x+' '+points[0].y;
+    for(let i=1;i<points.length-1;i++){
+      const previous=points[i-1],corner=points[i],next=points[i+1];
+      const beforeX=corner.x-previous.x,beforeY=corner.y-previous.y,afterX=next.x-corner.x,afterY=next.y-corner.y;
+      const beforeLength=Math.hypot(beforeX,beforeY),afterLength=Math.hypot(afterX,afterY);
+      if(!beforeLength||!afterLength){d+=' L '+corner.x+' '+corner.y;continue;}
+      const r=Math.min(radius,beforeLength/2,afterLength/2);
+      const entry={x:corner.x-beforeX/beforeLength*r,y:corner.y-beforeY/beforeLength*r};
+      const exit={x:corner.x+afterX/afterLength*r,y:corner.y+afterY/afterLength*r};
+      d+=' L '+entry.x+' '+entry.y+' Q '+corner.x+' '+corner.y+' '+exit.x+' '+exit.y;
+    }
+    const last=points[points.length-1];return d+' L '+last.x+' '+last.y;
+  }
+
   get treeConnectors(): Array<{path:string;type:RelationshipType}> {
     const positions=new Map(this.treeNodes.map(node=>[node.id,node]));
     const links=this.relationships.filter(link=>positions.has(link.fromPersonId)&&positions.has(link.toPersonId));
@@ -159,13 +175,13 @@ export class WorkspaceComponent implements OnInit {
       let descentStart=parentBottom;
       if(parents.length>1){
         const parentXs=parents.map(node=>node.x),pLeft=Math.min(...parentXs),pRight=Math.max(...parentXs),coupleY=parentBottom+18;
-        for(const parent of parents)paths.push({path:'M '+parent.x+' '+parentBottom+' L '+parent.x+' '+coupleY,type:'partner'});
-        paths.push({path:'M '+pLeft+' '+coupleY+' L '+pRight+' '+coupleY,type:'partner'});
+        for(const parent of parents)paths.push({path:this.roundedOrthogonalPath([{x:parent.x,y:parentBottom},{x:parent.x,y:coupleY}]),type:'partner'});
+        paths.push({path:this.roundedOrthogonalPath([{x:pLeft,y:coupleY},{x:pRight,y:coupleY}]),type:'partner'});
         descentStart=coupleY;
       }
-      paths.push({path:'M '+coupleCenter+' '+descentStart+' L '+coupleCenter+' '+childBusY,type:'parent-child'});
-      paths.push({path:'M '+busLeft+' '+childBusY+' L '+busRight+' '+childBusY,type:'parent-child'});
-      for(const child of children)paths.push({path:'M '+child.x+' '+childBusY+' L '+child.x+' '+child.y,type:'parent-child'});
+      paths.push({path:this.roundedOrthogonalPath([{x:coupleCenter,y:descentStart},{x:coupleCenter,y:childBusY}]),type:'parent-child'});
+      paths.push({path:this.roundedOrthogonalPath([{x:busLeft,y:childBusY},{x:busRight,y:childBusY}]),type:'parent-child'});
+      for(const child of children)paths.push({path:this.roundedOrthogonalPath([{x:child.x,y:childBusY},{x:child.x,y:child.y}]),type:'parent-child'});
     }
     return paths;
   }
