@@ -223,8 +223,8 @@ export class WorkspaceComponent implements OnInit {
       const spouseId=povPartner.fromPersonId===this.selectedMemberId?povPartner.toPersonId:povPartner.fromPersonId;
       const spouseBlood=this.bloodRelationship(spouseId,memberId);
       if(spouseBlood){
-        if(['Father','Mother','Parent'].includes(spouseBlood))return 'Parent-in-law';
-        if(['Son','Daughter','Child'].includes(spouseBlood))return 'Stepchild';
+        if(['Father','Mother','Parent'].includes(spouseBlood))return this.gendered('parent',member?.gender).replace('Parent','Parent')+'-in-law';
+        if(['Son','Daughter','Child'].includes(spouseBlood))return this.gendered('child',member?.gender)==='Son'?'Son-in-law':this.gendered('child',member?.gender)==='Daughter'?'Daughter-in-law':'Child-in-law';
         if(['Grandfather','Grandmother','Grandparent'].includes(spouseBlood))return 'Grandparent-in-law';
         return spouseBlood.toLocaleLowerCase().replace(/s$/,'')+'-in-law';
       }
@@ -236,7 +236,7 @@ export class WorkspaceComponent implements OnInit {
       const spouseBlood=this.bloodRelationship(this.selectedMemberId,spouseId);
       if(spouseBlood){
         if(['Father','Mother','Parent'].includes(spouseBlood))return 'Step-parent';
-        if(['Son','Daughter','Child'].includes(spouseBlood))return 'Child-in-law';
+        if(['Son','Daughter','Child'].includes(spouseBlood))return this.gendered('child',member?.gender)==='Son'?'Son-in-law':this.gendered('child',member?.gender)==='Daughter'?'Daughter-in-law':'Child-in-law';
         return spouseBlood.toLocaleLowerCase().replace(/s$/,'')+'-in-law';
       }
     }
