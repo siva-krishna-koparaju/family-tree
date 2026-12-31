@@ -60,6 +60,28 @@ export class IndexedDbService {
     await this.runRequest<undefined>(database, storeName, (store) => store.delete(id));
   }
 
+  async deletePersonAndRelationships(personId: string): Promise<void> {
+    const database = await this.open();
+    await new Promise<void>((resolve, reject) => {
+      const transaction = database.transaction(['people', 'relationships'], 'readwrite');
+      const people = transaction.objectStore('people');
+      const relationships = transaction.objectStore('relationships');
+      people.delete(personId);
+      const request = relationships.getAll();
+      request.onsuccess = () => {
+        for (const relationship of request.result as Array<{ id: string; fromPersonId: string; toPersonId: string }>) {
+          if (relationship.fromPersonId === personId || relationship.toPersonId === personId) {
+            relationships.delete(relationship.id);
+          }
+        }
+      };
+      request.onerror = () => transaction.abort();
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error ?? new Error('Unable to delete family member.'));
+      transaction.onabort = () => reject(transaction.error ?? new Error('Family member deletion was cancelled.'));
+    });
+  }
+
   private runRequest<T>(
     database: IDBDatabase,
     storeName: string,
