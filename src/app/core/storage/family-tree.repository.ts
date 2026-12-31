@@ -76,20 +76,54 @@ export class FamilyTreeRepository {
       .map(({ id, fromPersonId, toPersonId, type, verification, sourceNote }) => ({ id, fromPersonId, toPersonId, type, verification, sourceNote }));
   }
 
-  async addMember(member: StoredFamilyMember, relatedPersonId = '', type: RelationshipType = 'parent-child', direction: 'related-is-parent' | 'related-is-child' = 'related-is-parent', gender: Person['gender'] = 'unknown'): Promise<StoredRelationship | null> {
-    const [people, families] = await Promise.all([this.database.getAll<Person>('people'), this.database.getAll<Family>('families')]);
+  async addMember(
+    member: StoredFamilyMember,
+    selections: { motherId?: string; fatherId?: string; spouseId?: string },
+    gender: Person['gender'] = 'unknown'
+  ): Promise<StoredRelationship[]> {
+    const [people, families, savedRelationships] = await Promise.all([
+      this.database.getAll<Person>('people'),
+      this.database.getAll<Family>('families'),
+      this.database.getAll<Relationship>('relationships')
+    ]);
     if (!families.some(family => family.id === FAMILY_ID)) throw new Error('The family record is unavailable.');
     if (!member.name.trim() || people.some(person => person.id === member.id)) throw new Error('Enter a name and use a new person record.');
-    const relatedPerson = relatedPersonId ? people.find(person => person.id === relatedPersonId && person.familyId === FAMILY_ID) : undefined;
-    if (relatedPersonId && !relatedPerson) throw new Error('The connected family member does not exist.');
-    if (relatedPerson && member.id === relatedPersonId) throw new Error('A person cannot be connected to themselves.');
+    const selected = [
+      { id: selections.motherId, type: 'mother' },
+      { id: selections.fatherId, type: 'father' },
+      { id: selections.spouseId, type: 'spouse' }
+    ].filter((item): item is { id: string; type: 'mother' | 'father' | 'spouse' } => !!item.id);
+    if (new Set(selected.map(item => item.id)).size !== selected.length) throw new Error('Choose a different person for each relationship.');
+    for (const item of selected) {
+      if (item.id === member.id) throw new Error('A person cannot be related to themselves.');
+      if (!people.some(person => person.id === item.id && person.familyId === FAMILY_ID)) throw new Error('A selected family member could not be found.');
+    }
     const now = new Date().toISOString();
     const person: Person = { id:member.id, familyId:FAMILY_ID, givenName:member.name, displayName:member.name, gender, createdAt:now, updatedAt:now };
-    let relationship: Relationship | null = null;
-    if (relatedPerson) relationship = { id:globalThis.crypto?.randomUUID?.() ?? 'relationship-' + Date.now(), familyId:FAMILY_ID, fromPersonId:direction === 'related-is-parent' ? member.id : relatedPerson.id, toPersonId:direction === 'related-is-parent' ? relatedPerson.id : member.id, type, verification:'unverified', sourceRecordIds:[], createdAt:now, updatedAt:now };
-    await this.database.put('people',person);
-    if (relationship) { try { await this.database.put('relationships',relationship); } catch (error) { await this.database.delete('people',person.id); throw error; } }
-    return relationship ? {id:relationship.id,fromPersonId:relationship.fromPersonId,toPersonId:relationship.toPersonId,type:relationship.type,verification:relationship.verification,sourceNote:relationship.sourceNote} : null;
+    const relationships: Relationship[] = selected.map(item => ({
+      id: globalThis.crypto?.randomUUID?.() ?? 'relationship-' + Date.now() + '-' + item.type,
+      familyId: FAMILY_ID,
+      fromPersonId: item.type === 'spouse' ? item.id : item.id,
+      toPersonId: member.id,
+      type: item.type === 'spouse' ? 'partner' : 'parent-child',
+      verification: 'unverified',
+      sourceRecordIds: [],
+      createdAt: now,
+      updatedAt: now
+    }));
+    for (const relationship of relationships) {
+      const duplicate = savedRelationships.some(existing =>
+        existing.familyId === FAMILY_ID &&
+        existing.type === relationship.type &&
+        ((existing.fromPersonId === relationship.fromPersonId && existing.toPersonId === relationship.toPersonId) ||
+         (relationship.type === 'partner' && existing.fromPersonId === relationship.toPersonId && existing.toPersonId === relationship.fromPersonId))
+      );
+      if (duplicate) throw new Error('That relationship already exists.');
+    }
+    await this.database.addPersonAndRelationships(person, relationships);
+    return relationships.map(({ id, fromPersonId, toPersonId, type, verification, sourceNote }) =>
+      ({ id, fromPersonId, toPersonId, type, verification, sourceNote })
+    );
   }
 
   async updateMemberDetails(memberId: string, name: string): Promise<StoredFamilyMember> {
