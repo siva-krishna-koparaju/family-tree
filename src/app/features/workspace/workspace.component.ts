@@ -105,8 +105,7 @@ export class WorkspaceComponent implements OnInit {
 
 
   get generationCount(): number { return this.members.length; }
-  get treeHeight(): number { return Math.max(620,...this.treeNodes.map(node => node.y + 150)); }
-  get treeWidth(): number { return Math.max(980,...this.treeNodes.map(node => node.x + 230)); }
+
   get treeHeight(): number { return Math.max(620, ...this.treeNodes.map(node => node.y + 150)); }
   get treeWidth(): number { return Math.max(980, ...this.treeNodes.map(node => node.x + 230)); }
   get treeNodes(): Array<StoredFamilyMember & { x: number; y: number }> {
