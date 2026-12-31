@@ -200,3 +200,18 @@
   .person-modal .modal-heading h2 { font-size: 19px; }
   .person-modal > p { font-size: 13px; }
 }
+
+/* Collapsible navigation rail, independent of the person details panel. */
+.sidebar { overflow: hidden; transition: width .2s ease, flex-basis .2s ease, padding .2s ease; }
+.sidebar-toggle { width: 36px; height: 36px; flex: 0 0 36px; display: inline-flex; align-items: center; justify-content: center; margin-right: 12px; border: 1px solid #e7eaf0; border-radius: 8px; background: #fff; color: #5964c8; font-size: 17px; cursor: pointer; }
+.topbar { justify-content: flex-start; gap: 0; }
+.topbar .top-actions { margin-left: auto; }
+.app-shell.sidebar-collapsed .sidebar { width: 64px; flex-basis: 64px; padding: 27px 8px 16px; }
+.app-shell.sidebar-collapsed .brand { justify-content: center; padding-inline: 0; }
+.app-shell.sidebar-collapsed .brand > span:last-child, .app-shell.sidebar-collapsed .workspace-label, .app-shell.sidebar-collapsed .sidebar-divider, .app-shell.sidebar-collapsed .nav-item:not(.active) { display: none; }
+.app-shell.sidebar-collapsed .nav-item.active { justify-content: center; gap: 0; padding-inline: 0; font-size: 0; }
+.app-shell.sidebar-collapsed .nav-icon { font-size: 18px; }
+.app-shell.sidebar-collapsed .family-switch, .app-shell.sidebar-collapsed .profile-button, .app-shell.sidebar-collapsed .storage-status { justify-content: center; padding-inline: 0; }
+.app-shell.sidebar-collapsed .family-switch > span:not(.family-avatar), .app-shell.sidebar-collapsed .profile-button > span:not(.profile-avatar), .app-shell.sidebar-collapsed .storage-status > span:not(.status-dot) { display: none; }
+.app-shell.sidebar-collapsed .storage-status { border: 0; background: transparent; }
+@media (max-width: 850px) { .app-shell .sidebar { width: 64px; flex-basis: 64px; padding-inline: 8px; } .app-shell .brand > span:last-child, .app-shell .workspace-label, .app-shell .nav-item:not(.active), .app-shell .nav-item.active { font-size: 0; } .app-shell .sidebar-toggle { margin-right: 8px; } }
