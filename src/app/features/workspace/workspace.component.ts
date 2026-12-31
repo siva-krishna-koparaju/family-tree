@@ -175,13 +175,11 @@ export class WorkspaceComponent implements OnInit {
       let descentStart=parentBottom;
       if(parents.length>1){
         const parentXs=parents.map(node=>node.x),pLeft=Math.min(...parentXs),pRight=Math.max(...parentXs),coupleY=parentBottom+18;
-        for(const parent of parents)paths.push({path:this.roundedOrthogonalPath([{x:parent.x,y:parentBottom},{x:parent.x,y:coupleY}]),type:'partner'});
-        paths.push({path:this.roundedOrthogonalPath([{x:pLeft,y:coupleY},{x:pRight,y:coupleY}]),type:'partner'});
+        for(const parent of parents)paths.push({path:this.roundedOrthogonalPath([{x:parent.x,y:parentBottom},{x:parent.x,y:coupleY},{x:coupleCenter,y:coupleY}]),type:'partner'});
         descentStart=coupleY;
       }
       paths.push({path:this.roundedOrthogonalPath([{x:coupleCenter,y:descentStart},{x:coupleCenter,y:childBusY}]),type:'parent-child'});
-      paths.push({path:this.roundedOrthogonalPath([{x:busLeft,y:childBusY},{x:busRight,y:childBusY}]),type:'parent-child'});
-      for(const child of children)paths.push({path:this.roundedOrthogonalPath([{x:child.x,y:childBusY},{x:child.x,y:child.y}]),type:'parent-child'});
+      for(const child of children)paths.push({path:this.roundedOrthogonalPath([{x:coupleCenter,y:childBusY},{x:child.x,y:childBusY},{x:child.x,y:child.y}]),type:'parent-child'});
     }
     return paths;
   }
