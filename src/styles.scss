@@ -21,3 +21,113 @@ html, body { min-height: 100%; margin: 0; }
 body { min-width: 320px; }
 button, input { font: inherit; }
 button { cursor: pointer; }
+
+/* Workspace shared UI styles moved here to keep the component stylesheet under Angular's budget. */
+/* Readable, consistent application typography */
+.brand { font-size: 20px; letter-spacing: -.6px; }
+.workspace-label { font-size: 10px; }
+.nav-item { font-size: 13px; }
+.family-switch strong, .profile-button strong { font-size: 12px; }
+.family-switch small, .profile-button small, .storage-status small { font-size: 10px; }
+.storage-status strong { font-size: 11px; }
+.breadcrumb { font-size: 12px; }
+.search-box input { font-size: 12px; }
+.add-button { font-size: 12px; }
+.eyebrow { font-size: 10px; }
+.page-heading h1 { font-size: 28px; }
+.page-heading p { font-size: 13px; }
+.stat-card strong { font-size: 18px; }
+.stat-card small { font-size: 11px; }
+.canvas-heading h2 { font-size: 16px; }
+.canvas-subtitle, .live-indicator { font-size: 11px; }
+.dynamic-person-node .node-copy strong { font-size: 12px; }
+.dynamic-person-node .node-copy small { font-size: 10px; }
+.node-menu { font-size: 12px; }
+.inspector-header h3, .inspector-person h3 { font-size: 14px; }
+.role-pill, .detail-label { font-size: 10px; }
+.detail-value, .related-person strong { font-size: 12px; }
+.related-person small, .empty-selection { font-size: 11px; }
+.form-field { font-size: 12px; }
+.form-field input, .form-field select, .form-field textarea { font-size: 13px; }
+.source-note-help, .form-error { font-size: 11px; }
+.relationship-source-note { font-size: 10px; }
+
+
+/* App-wide typography baseline: keep secondary text readable at every viewport. */
+.app-shell { font-size: 13px; }
+.app-shell small { font-size: 10px; }
+.app-shell button, .app-shell input, .app-shell select, .app-shell textarea { font-family: 'DM Sans', sans-serif; }
+.workspace-label, .eyebrow, .generation-label, .canvas-legend, .canvas-hint,
+.page-footer, .verification-status, .relationship-source-note,
+.source-note-help, .form-error { font-size: 10px; }
+.generation-label span, .role-pill, .detail-label { font-size: 10px; }
+.nav-count, .stat-card small, .node-copy small, .related-person small { font-size: 10px; }
+.secondary-button, .edit-person-button, .relationship-edit-button,
+.zoom-value, .pov-picker, .pov-picker select { font-size: 11px; }
+.form-field { font-size: 12px; }
+.form-field input, .form-field select, .form-field textarea { font-size: 13px; line-height: 1.4; }
+@media (max-width: 600px) {
+  .page-heading h1 { font-size: 23px; }
+  .node-copy strong { font-size: 12px; }
+  .node-copy small { font-size: 10px; }
+  .canvas-legend, .canvas-hint { font-size: 10px; }
+}
+
+/* Undo action should size to its label instead of inheriting the square icon button. */
+.canvas-actions .undo-delete-button {
+  width: auto;
+  min-width: max-content;
+  height: 34px;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  line-height: 1.2;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Let the diagram reclaim the inspector column when details are collapsed. */
+.tree-layout { grid-template-columns: minmax(0, 1fr) 235px; }
+.tree-layout.details-collapsed { grid-template-columns: minmax(0, 1fr) 48px; }
+.tree-layout.details-collapsed .tree-canvas { min-width: 0; }
+
+/* Consistent dialog typography for add/edit/confirmation dialogs. */
+.person-modal { font-size: 14px; }
+.person-modal .modal-heading .eyebrow { font-size: 10px; }
+.person-modal .modal-heading h2 { font-size: 21px; line-height: 1.3; }
+.person-modal > p { color: #687383; font-size: 13px; line-height: 1.55; }
+.person-modal .form-field { font-size: 13px; line-height: 1.4; }
+.person-modal .form-field input,
+.person-modal .form-field select,
+.person-modal .form-field textarea { font-size: 14px; }
+.person-modal .form-field small,
+.person-modal .relationship-form-help,
+.person-modal .source-note-help { font-size: 12px; line-height: 1.5; }
+.person-modal .form-error { font-size: 12px; line-height: 1.45; }
+.person-modal .modal-actions button { min-height: 38px; font-size: 13px; }
+.person-modal .close-inspector { font-size: 23px; }
+@media (max-width: 850px) {
+  .tree-layout.details-collapsed { grid-template-columns: minmax(0, 1fr) 48px; }
+}
+@media (max-width: 600px) {
+  .canvas-actions .undo-delete-button { font-size: 11px; padding-inline: 8px; }
+  .person-modal .modal-heading h2 { font-size: 19px; }
+  .person-modal > p { font-size: 13px; }
+}
+
+/* Collapsible navigation rail, independent of the person details panel. */
+.sidebar { overflow: hidden; transition: width .2s ease, flex-basis .2s ease, padding .2s ease; }
+.sidebar-toggle { width: 36px; height: 36px; flex: 0 0 36px; display: inline-flex; align-items: center; justify-content: center; margin-right: 12px; border: 1px solid #e7eaf0; border-radius: 8px; background: #fff; color: #5964c8; font-size: 17px; cursor: pointer; }
+.topbar { justify-content: flex-start; gap: 0; }
+.topbar .top-actions { margin-left: auto; }
+.app-shell.sidebar-collapsed .sidebar { width: 64px; flex-basis: 64px; padding: 27px 8px 16px; }
+.app-shell.sidebar-collapsed .brand { justify-content: center; padding-inline: 0; }
+.app-shell.sidebar-collapsed .brand > span:last-child, .app-shell.sidebar-collapsed .workspace-label, .app-shell.sidebar-collapsed .sidebar-divider, .app-shell.sidebar-collapsed .nav-item:not(.active) { display: none; }
+.app-shell.sidebar-collapsed .nav-item.active { justify-content: center; gap: 0; padding-inline: 0; font-size: 0; }
+.app-shell.sidebar-collapsed .nav-icon { font-size: 18px; }
+.app-shell.sidebar-collapsed .family-switch, .app-shell.sidebar-collapsed .profile-button, .app-shell.sidebar-collapsed .storage-status { justify-content: center; padding-inline: 0; }
+.app-shell.sidebar-collapsed .family-switch > span:not(.family-avatar), .app-shell.sidebar-collapsed .profile-button > span:not(.profile-avatar), .app-shell.sidebar-collapsed .storage-status > span:not(.status-dot) { display: none; }
+.app-shell.sidebar-collapsed .storage-status { border: 0; background: transparent; }
+@media (max-width: 850px) { .app-shell .sidebar { width: 64px; flex-basis: 64px; padding-inline: 8px; } .app-shell .brand > span:last-child, .app-shell .workspace-label, .app-shell .nav-item:not(.active), .app-shell .nav-item.active { font-size: 0; } .app-shell .sidebar-toggle { margin-right: 8px; } }
