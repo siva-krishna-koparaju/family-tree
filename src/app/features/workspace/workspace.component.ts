@@ -22,6 +22,7 @@ export class WorkspaceComponent implements OnInit {
   isEditRelationshipOpen = false;
   editRelationshipId = '';
   editRelationshipType: RelationshipType = 'parent-child';
+  editRelationshipSourceNote = '';
   relationshipPendingDeletion: { id: string; name: string; type: RelationshipType } | null = null;
   lastDeletedSnapshot: DeletedFamilyMemberSnapshot | null = null;
   editPersonName = '';
@@ -67,7 +68,7 @@ export class WorkspaceComponent implements OnInit {
     return this.members.find((member) => member.id === this.selectedMemberId);
   }
 
-  get selectedRelationships(): Array<{ member: StoredFamilyMember; label: string; id: string; type: RelationshipType; verification: 'unverified' | 'verified' }> {
+  get selectedRelationships(): Array<{ member: StoredFamilyMember; label: string; id: string; type: RelationshipType; verification: 'unverified' | 'verified'; sourceNote?: string }> {
     const personId = this.selectedMemberId;
     return this.relationships.flatMap((relationship) => {
       const isFrom = relationship.fromPersonId === personId;
@@ -79,7 +80,7 @@ export class WorkspaceComponent implements OnInit {
         relationship.type === 'adoptive-parent-child' ? 'Adoptive parent / child' :
         relationship.type === 'guardian-child' ? 'Guardian / child' :
         (isFrom ? 'Child' : 'Parent');
-      return [{ member, label, id: relationship.id, type: relationship.type, verification: relationship.verification }];
+      return [{ member, label, id: relationship.id, type: relationship.type, verification: relationship.verification, sourceNote: relationship.sourceNote }];
     });
   }
 
@@ -394,6 +395,7 @@ export class WorkspaceComponent implements OnInit {
   openEditRelationship(relationshipId: string, type: RelationshipType): void {
     this.editRelationshipId = relationshipId;
     this.editRelationshipType = type;
+    this.editRelationshipSourceNote = this.relationships.find((item) => item.id === relationshipId)?.sourceNote ?? '';
     this.formError = '';
     this.isEditRelationshipOpen = true;
   }
@@ -406,8 +408,8 @@ export class WorkspaceComponent implements OnInit {
   async saveRelationshipType(): Promise<void> {
     this.formError = '';
     try {
-      const updated = await this.repository.updateRelationshipType(
-        this.editRelationshipId, this.editRelationshipType
+      const updated = await this.repository.updateRelationshipDetails(
+        this.editRelationshipId, this.editRelationshipType, this.editRelationshipSourceNote
       );
       const index = this.relationships.findIndex((item) => item.id === updated.id);
       if (index >= 0) this.relationships[index] = updated;
@@ -426,8 +428,8 @@ export class WorkspaceComponent implements OnInit {
     try {
       const restored = await this.repository.restoreMember(snapshot);
       this.members.push(restored);
-      this.relationships.push(...snapshot.relationships.map(({ id, fromPersonId, toPersonId, type, verification }) =>
-        ({ id, fromPersonId, toPersonId, type, verification })
+      this.relationships.push(...snapshot.relationships.map(({ id, fromPersonId, toPersonId, type, verification, sourceNote }) =>
+        ({ id, fromPersonId, toPersonId, type, verification, sourceNote })
       ));
       this.selectedMemberId = restored.id;
       this.lastDeletedSnapshot = null;
