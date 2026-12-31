@@ -176,6 +176,14 @@ export class WorkspaceComponent implements OnInit {
       const center=(left+right)/2;
       if(parents.length===1){
         const parentX=parentXs[0];
+        if(children.length===1){
+          // A single parent and single child need one clean edge-to-edge link.
+          const child=children[0];
+          paths.push({path:this.roundedOrthogonalPath([
+            {x:parentX,y:parentBottom},{x:cardCenter(child),y:child.y}
+          ],0),type:'parent-child',color});
+          return;
+        }
         const childBusY=parentBottom+Math.max(28,(childTop-parentBottom)*0.48)+index*14;
         for(const child of children)paths.push({path:this.roundedOrthogonalPath([
           {x:parentX,y:parentBottom},{x:parentX,y:childBusY},
