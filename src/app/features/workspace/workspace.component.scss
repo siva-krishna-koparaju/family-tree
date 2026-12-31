@@ -99,3 +99,9 @@
 
 .family-junction { fill: #fff; stroke: #8f9bb0; stroke-width: 1.8; }
 .family-junction-dot { fill: #6875d6; stroke: none; pointer-events: none; }
+
+.inspector { min-width: 0; transition: width .2s ease, padding .2s ease; }
+.inspector.inspector-collapsed { width: 48px; padding: 16px 8px; overflow: hidden; }
+.inspector.inspector-collapsed .inspector-header { justify-content: center; }
+.inspector.inspector-collapsed .inspector-header > div { display: none; }
+.inspector.inspector-collapsed .close-inspector { width: 30px; height: 30px; border: 1px solid #e6e9f0; border-radius: 8px; background: #f7f8fc; color: #5964c8; font-size: 20px; }
