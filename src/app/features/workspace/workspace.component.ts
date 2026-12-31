@@ -67,7 +67,7 @@ export class WorkspaceComponent implements OnInit {
     return this.members.find((member) => member.id === this.selectedMemberId);
   }
 
-  get selectedRelationships(): Array<{ member: StoredFamilyMember; label: string }> {
+  get selectedRelationships(): Array<{ member: StoredFamilyMember; label: string; id: string; type: RelationshipType; verification: 'unverified' | 'verified' }> {
     const personId = this.selectedMemberId;
     return this.relationships.flatMap((relationship) => {
       const isFrom = relationship.fromPersonId === personId;
@@ -79,7 +79,7 @@ export class WorkspaceComponent implements OnInit {
         relationship.type === 'adoptive-parent-child' ? 'Adoptive parent / child' :
         relationship.type === 'guardian-child' ? 'Guardian / child' :
         (isFrom ? 'Child' : 'Parent');
-      return [{ member, label, id: relationship.id, type: relationship.type }];
+      return [{ member, label, id: relationship.id, type: relationship.type, verification: relationship.verification }];
     });
   }
 
@@ -378,6 +378,19 @@ export class WorkspaceComponent implements OnInit {
     this.changeDetector.markForCheck();
   }
 
+  async toggleRelationshipVerification(relationshipId: string, verification: 'unverified' | 'verified'): Promise<void> {
+    this.formError = '';
+    try {
+      const updated = await this.repository.updateRelationshipVerification(relationshipId, verification);
+      const index = this.relationships.findIndex((item) => item.id === updated.id);
+      if (index >= 0) this.relationships[index] = updated;
+      this.saveStatus = verification === 'verified' ? 'Relationship verified' : 'Verification removed';
+    } catch (error) {
+      this.formError = error instanceof Error ? error.message : 'Could not update verification.';
+    }
+    this.changeDetector.markForCheck();
+  }
+
   openEditRelationship(relationshipId: string, type: RelationshipType): void {
     this.editRelationshipId = relationshipId;
     this.editRelationshipType = type;
@@ -413,8 +426,8 @@ export class WorkspaceComponent implements OnInit {
     try {
       const restored = await this.repository.restoreMember(snapshot);
       this.members.push(restored);
-      this.relationships.push(...snapshot.relationships.map(({ id, fromPersonId, toPersonId, type }) =>
-        ({ id, fromPersonId, toPersonId, type })
+      this.relationships.push(...snapshot.relationships.map(({ id, fromPersonId, toPersonId, type, verification }) =>
+        ({ id, fromPersonId, toPersonId, type, verification })
       ));
       this.selectedMemberId = restored.id;
       this.lastDeletedSnapshot = null;
