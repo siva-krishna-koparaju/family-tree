@@ -68,7 +68,7 @@ export class WorkspaceComponent implements OnInit {
       const label = relationship.type === 'partner' ? 'Partner' :
         relationship.type === 'adoptive-parent-child' ? 'Adoptive parent / child' :
         relationship.type === 'guardian-child' ? 'Guardian / child' :
-        (isFrom ? 'Parent' : 'Child');
+        (isFrom ? 'Child' : 'Parent');
       return [{ member, label }];
     });
   }
