@@ -50,7 +50,13 @@
 
 
 /* Relationship-driven tree layout */
-.tree-content { min-height: 100%; }
+.tree-content { min-height: 100%; min-width: 900px; }
 .dynamic-person-node { margin-left: -88.5px; }
 .dynamic-person-node:focus-visible { outline: 2px solid #858de5; outline-offset: 3px; }
 .generation-label { pointer-events: none; }
+
+
+/* Wide families can be explored horizontally without compressing person cards. */
+.tree-canvas { overflow: auto; }
+.tree-content { inset: 0 auto auto 0; }
+.connectors { pointer-events: none; }
