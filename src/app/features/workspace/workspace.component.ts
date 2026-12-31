@@ -214,16 +214,29 @@ export class WorkspaceComponent implements OnInit {
     const direct=this.relationships.find(link=>(link.fromPersonId===this.selectedMemberId&&link.toPersonId===memberId)||(link.toPersonId===this.selectedMemberId&&link.fromPersonId===memberId));
     if(direct?.type==='partner')return 'Spouse / partner';
     if(direct?.type==='guardian-child')return direct.fromPersonId===this.selectedMemberId?'Ward':'Guardian';
+    if(direct?.type==='adoptive-parent-child')return direct.fromPersonId===memberId?'Adoptive parent':'Adoptive child';
     const blood=this.bloodRelationship(this.selectedMemberId,memberId);
     if(blood)return blood;
-    // A spouse of a blood relative is an in-law; a spouse of a parent/child is a step-parent/child.
-    const partner=this.relationships.find(link=>link.type==='partner'&&(link.fromPersonId===memberId||link.toPersonId===memberId));
-    if(partner){
-      const spouseId=partner.fromPersonId===memberId?partner.toPersonId:partner.fromPersonId;
+    // Relatives of the selected person's spouse are in-laws.
+    const povPartner=this.relationships.find(link=>link.type==='partner'&&(link.fromPersonId===this.selectedMemberId||link.toPersonId===this.selectedMemberId));
+    if(povPartner){
+      const spouseId=povPartner.fromPersonId===this.selectedMemberId?povPartner.toPersonId:povPartner.fromPersonId;
+      const spouseBlood=this.bloodRelationship(spouseId,memberId);
+      if(spouseBlood){
+        if(['Father','Mother','Parent'].includes(spouseBlood))return 'Parent-in-law';
+        if(['Son','Daughter','Child'].includes(spouseBlood))return 'Stepchild';
+        if(['Grandfather','Grandmother','Grandparent'].includes(spouseBlood))return 'Grandparent-in-law';
+        return spouseBlood.toLocaleLowerCase().replace(/s$/,'')+'-in-law';
+      }
+    }
+    // A spouse of one of the POV's blood relatives is also an in-law.
+    const targetPartner=this.relationships.find(link=>link.type==='partner'&&(link.fromPersonId===memberId||link.toPersonId===memberId));
+    if(targetPartner){
+      const spouseId=targetPartner.fromPersonId===memberId?targetPartner.toPersonId:targetPartner.fromPersonId;
       const spouseBlood=this.bloodRelationship(this.selectedMemberId,spouseId);
       if(spouseBlood){
-        if(spouseBlood==='Father'||spouseBlood==='Mother'||spouseBlood==='Parent')return 'Step-parent';
-        if(spouseBlood==='Son'||spouseBlood==='Daughter'||spouseBlood==='Child')return 'Child-in-law';
+        if(['Father','Mother','Parent'].includes(spouseBlood))return 'Step-parent';
+        if(['Son','Daughter','Child'].includes(spouseBlood))return 'Child-in-law';
         return spouseBlood.toLocaleLowerCase().replace(/s$/,'')+'-in-law';
       }
     }
