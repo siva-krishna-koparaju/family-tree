@@ -174,15 +174,18 @@ export class WorkspaceComponent implements OnInit {
       const childXs=children.map(cardCenter);
       if(parents.length===1){
         const parentX=parentXs[0];
-        const childBusY=parentBottom+Math.max(24,(childTop-parentBottom)*0.48);
+        const childBusY=parentBottom+Math.max(28,(childTop-parentBottom)*0.48)+index*14;
         const busLeft=Math.min(parentX,...childXs),busRight=Math.max(parentX,...childXs);
         paths.push({path:this.roundedOrthogonalPath([{x:parentX,y:parentBottom},{x:parentX,y:childBusY}]),type:'parent-child',color});
         if(busRight>busLeft)paths.push({path:this.roundedOrthogonalPath([{x:busLeft,y:childBusY},{x:busRight,y:childBusY}]),type:'parent-child',color});
         for(const child of children)paths.push({path:this.roundedOrthogonalPath([{x:cardCenter(child),y:childBusY},{x:cardCenter(child),y:child.y}]),type:'parent-child',color});
         return;
       }
-      const parentJoinY=parentBottom+18;
-      const junctionY=parentBottom+Math.max(34,(childTop-parentBottom)*0.48);
+      // Give overlapping blended-family groups separate routing lanes.
+      // This keeps distinct parent sets from drawing over the same horizontal bus.
+      const laneOffset=index*16;
+      const parentJoinY=parentBottom+18+laneOffset;
+      const junctionY=parentBottom+Math.max(38,(childTop-parentBottom)*0.48)+laneOffset;
       for(const parent of parents)paths.push({path:this.roundedOrthogonalPath([{x:cardCenter(parent),y:parentBottom},{x:cardCenter(parent),y:parentJoinY}]),type:'parent-child',color});
       paths.push({path:this.roundedOrthogonalPath([{x:left,y:parentJoinY},{x:right,y:parentJoinY}]),type:'parent-child',color});
       paths.push({path:this.roundedOrthogonalPath([{x:center,y:parentJoinY},{x:center,y:junctionY}]),type:'parent-child',color});
@@ -204,7 +207,7 @@ export class WorkspaceComponent implements OnInit {
       if(parents.length<2||!children.length)return;
       const bottom=Math.max(...parents.map(node=>node.y+59)),top=Math.min(...children.map(node=>node.y));
       if(top<=bottom)return;
-      points.push({x:(Math.min(...parents.map(node=>node.x+88.5))+Math.max(...parents.map(node=>node.x+88.5)))/2,y:bottom+Math.max(34,(top-bottom)*0.48),color:palette[index%palette.length]});
+      points.push({x:(Math.min(...parents.map(node=>node.x+88.5))+Math.max(...parents.map(node=>node.x+88.5)))/2,y:bottom+Math.max(38,(top-bottom)*0.48)+index*16,color:palette[index%palette.length]});
     });
     return points;
   }
