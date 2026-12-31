@@ -117,7 +117,7 @@
         <form (ngSubmit)="addPerson()">
           <label class="form-field">Full name<input name="personName" [(ngModel)]="newPersonName" placeholder="e.g. Arjun Rao" required></label>
           <label class="form-field">Family role<input name="personRole" [(ngModel)]="newPersonRole" placeholder="e.g. Uncle, Cousin, Daughter" required></label>
-          <label class="form-field">Generation<select name="generation" [(ngModel)]="newPersonGeneration"><option [ngValue]="0">Grandparents (Generation 1)</option><option [ngValue]="1">Parents (Generation 2)</option><option [ngValue]="2">Children (Generation 3)</option><option [ngValue]="3">Great-grandchildren (Generation 4)</option></select></label>
+          <label class="form-field">Generation<select name="generation" [(ngModel)]="newPersonGeneration">@for (generation of availableGenerations; track generation) { <option [ngValue]="generation">{{ generationLabel(generation) }}</option> }</select></label>
           <label class="form-field">Connect this person to<select name="relatedPerson" [(ngModel)]="relatedPersonId" required>
             @for (member of members; track member.id) { <option [value]="member.id">{{ member.name }}</option> }
           </select></label>
