@@ -58,8 +58,8 @@
             </div>
           }
 
-          <div class="tree-content" [style.height.px]="treeHeight" [style.transform]="'scale(' + zoom / 100 + ')'">
-            <svg class="connectors" [attr.viewBox]="'0 0 1000 ' + treeHeight" preserveAspectRatio="none" aria-hidden="true">
+          <div class="tree-content" [style.width.px]="treeWidth" [style.height.px]="treeHeight" [style.transform]="'scale(' + zoom / 100 + ')'">
+            <svg class="connectors" [attr.viewBox]="'0 0 ' + treeWidth + ' ' + treeHeight" preserveAspectRatio="none" aria-hidden="true">
               @for (path of treeConnectors; track $index) {
                 <path [attr.d]="path.path" [class.partner-link]="path.type === 'partner'" />
               }
@@ -68,7 +68,7 @@
               <div class="person-node dynamic-person-node"
                    [class.selected]="selectedMemberId === person.id"
                    [class.search-hidden]="!filteredMembers.some(member => member.id === person.id)"
-                   [style.left]="person.x + '%'"
+                   [style.left]="person.x + 'px'"
                    [style.top]="person.y + 'px'"
                    (click)="selectMember(person.id)"
                    (keydown.enter)="selectMember(person.id)"
