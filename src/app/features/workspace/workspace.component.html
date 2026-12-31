@@ -117,6 +117,14 @@
         <div class="modal-heading"><div><span class="eyebrow">GROW YOUR FAMILY TREE</span><h2 id="add-person-title">Add a person</h2></div><button type="button" class="close-inspector" aria-label="Close dialog" (click)="closeAddPerson()">×</button></div>
         <form (ngSubmit)="addPerson()">
           <label class="form-field">Full name<input name="personName" [(ngModel)]="newPersonName" placeholder="e.g. Arjun Rao" required></label>
+          <label class="form-field">Gender
+            <select name="newPersonGender" [(ngModel)]="newPersonGender" required>
+              <option value="unknown">Not specified</option>
+              <option value="female">Female</option>
+              <option value="male">Male</option>
+              <option value="other">Other</option>
+            </select>
+          </label>
           <p class="relationship-form-help">Choose any combination. Each relationship can point to a different existing family member.</p>
           <label class="form-field">Mother
             <select name="newMotherId" [(ngModel)]="newMotherId">
