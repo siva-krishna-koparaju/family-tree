@@ -169,6 +169,15 @@ export class FamilyTreeRepository {
     return { id: updated.id, fromPersonId: updated.fromPersonId, toPersonId: updated.toPersonId, type };
   }
 
+  async deleteRelationship(relationshipId: string): Promise<void> {
+    const relationships = await this.database.getAll<Relationship>('relationships');
+    const relationship = relationships.find((item) =>
+      item.id === relationshipId && item.familyId === FAMILY_ID
+    );
+    if (!relationship) throw new Error('The relationship could not be found.');
+    await this.database.delete('relationships', relationshipId);
+  }
+
   async deleteMember(memberId: string): Promise<DeletedFamilyMemberSnapshot> {
     const people = await this.database.getAll<Person>('people');
     const familyPeople = people.filter((person) => person.familyId === FAMILY_ID);
