@@ -211,7 +211,7 @@ export class WorkspaceComponent implements OnInit {
       if(parents.length<2||!children.length)return;
       const bottom=Math.max(...parents.map(node=>node.y+59)),top=Math.min(...children.map(node=>node.y));
       if(top<=bottom)return;
-      points.push({x:(Math.min(...parents.map(node=>node.x))+Math.max(...parents.map(node=>node.x+88.5)))/2,y:bottom+Math.max(38,(top-bottom)*0.48)+index*16,color:palette[index%palette.length],branchColor:palette[(index+1)%palette.length]});
+      points.push({x:(Math.min(...parents.map(node=>node.x))+Math.max(...parents.map(node=>node.x)))/2,y:bottom+Math.max(38,(top-bottom)*0.48)+index*16,color:palette[index%palette.length],branchColor:palette[(index+1)%palette.length]});
     });
     return points;
   }
