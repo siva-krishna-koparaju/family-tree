@@ -144,6 +144,18 @@ export class FamilyTreeRepository {
     return this.toMember(updated, people.findIndex((item) => item.id === memberId));
   }
 
+  async deleteMember(memberId: string): Promise<void> {
+    const people = await this.database.getAll<Person>('people');
+    const familyPeople = people.filter((person) => person.familyId === FAMILY_ID);
+    if (!familyPeople.some((person) => person.id === memberId)) {
+      throw new Error('The family member could not be found.');
+    }
+    if (familyPeople.length <= 1) {
+      throw new Error('The last person in a family cannot be deleted.');
+    }
+    await this.database.deletePersonAndRelationships(memberId);
+  }
+
   private async seedRelationships(): Promise<void> {
     const now = new Date().toISOString();
     const links: Array<[string, string, RelationshipType]> = [
