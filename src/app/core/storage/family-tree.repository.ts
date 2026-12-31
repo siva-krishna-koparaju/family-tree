@@ -7,6 +7,7 @@ import { IndexedDbService } from './indexed-db.service';
 export interface StoredFamilyMember {
   id: string;
   name: string;
+  gender?: Person['gender'];
   initials: string;
   tone: 'lavender' | 'peach' | 'mint' | 'blue';
 }
@@ -196,7 +197,7 @@ export class FamilyTreeRepository {
   private toMember(person: Person, index: number): StoredFamilyMember {
     const name = person.displayName || [person.givenName, person.middleName, person.familyName].filter(Boolean).join(' ');
     return {
-      id: person.id, name,
+      id: person.id, name, gender: person.gender,
       initials: name.split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toLocaleUpperCase(),
       tone: TONES[index % TONES.length]
     };
