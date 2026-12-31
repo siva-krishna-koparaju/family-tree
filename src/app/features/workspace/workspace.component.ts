@@ -70,10 +70,9 @@ export class WorkspaceComponent implements OnInit {
       if (!isFrom && relationship.toPersonId !== personId) return [];
       const member = this.members.find((item) => item.id === otherId);
       if (!member) return [];
-      const label = relationship.type === 'partner' ? 'Partner' :
-        relationship.type === 'adoptive-parent-child' ? 'Adoptive parent / child' :
-        relationship.type === 'guardian-child' ? 'Guardian / child' :
-        (isFrom ? 'Child' : 'Parent');
+      const label = relationship.type === 'guardian-child'
+        ? (isFrom ? 'Ward' : 'Guardian')
+        : this.relationshipToPov(otherId);
       return [{ member, label, id: relationship.id, type: relationship.type, verification: relationship.verification, sourceNote: relationship.sourceNote }];
     });
   }
